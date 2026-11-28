@@ -1,0 +1,41 @@
+# Persönliche Einstellungen und Daten – nie hochladen
+geekmagic_app_config.json
+geekmagic_app_config.json.*
+widget_config.json
+widget_config.json.*
+studio_links.json
+smartclock_config.json
+appointments.json
+gaming_sessions.json
+notify_state.json
+upload_state.txt
+cover_track_cache.json
+cover_cache.jpg
+smartclock_heartbeat.json
+
+# Laufzeitdaten, Logs, Caches
+cache/
+eigene_bilder/
+spiele_cover/
+*.log
+diag_*.txt
+station_*.txt
+station_dump.bin
+
+# Backups und Build-Ergebnisse
+backups/
+*.bak*
+build/
+dist/
+dist_setup/
+releases/
+packaging/_tmp/
+__pycache__/
+*.pyc
+
+# Fremde Firmware und Build-Ergebnisse werden nicht mitgeliefert (.bin haengt am Release)
+Firmware/mods/
+Firmware/smalltv-ultra-main*/
+UART-pinout.jpg
+.pio/
+*.bin

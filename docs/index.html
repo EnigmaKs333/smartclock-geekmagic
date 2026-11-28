@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartClock – Infodisplay für die GeekMagic SmallTV und Desktop-Widget für Windows</title>
+<meta name="description" content="SmartClock macht die GeekMagic SmallTV Ultra zum Infodisplay – Wetter, Radar, Musik, Gaming – und bringt ein Desktop-Widget für Windows mit, auch ohne Uhr.">
+<style>
+:root{--bg:#0d0c0a;--card:#17150f;--line:#3a3222;--gold:#d4a94a;--text:#ece6d8;--muted:#9a9282;--ok:#6fd18a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+a{color:var(--gold)}
+.wrap{max-width:1080px;margin:auto;padding:0 22px}
+header{border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 0}
+.brand{font-weight:700;color:var(--gold);letter-spacing:.02em;font-size:19px}
+.lang button{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:4px 10px;margin-left:6px;font:inherit;font-size:14px;cursor:pointer}
+.lang button.on{background:var(--gold);color:#111;border-color:var(--gold)}
+.hero{padding:56px 0 34px;text-align:center}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.15;margin:0 0 14px}
+h1 span{color:var(--gold)}
+.lead{color:var(--muted);font-size:19px;max-width:720px;margin:0 auto 28px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn{display:inline-block;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600;border:1px solid var(--line);color:var(--text);background:var(--card)}
+.btn.main{background:var(--gold);color:#111;border-color:var(--gold)}
+.btn:hover{border-color:var(--gold)}
+.note{color:var(--muted);font-size:14px;margin-top:12px}
+.hero img{width:100%;max-width:1030px;margin-top:38px;border-radius:14px;border:1px solid var(--line)}
+section{padding:46px 0;border-top:1px solid #1f1c14}
+h2{font-size:28px;margin:0 0 8px}
+.kicker{color:var(--gold);font-size:13px;letter-spacing:.14em;font-weight:700;margin-bottom:6px}
+.sub{color:var(--muted);max-width:760px;margin:0 0 26px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 6px;font-size:18px;color:var(--gold)}
+.card p{margin:0;color:var(--muted);font-size:15px}
+ul.check{list-style:none;padding:0;margin:0}
+ul.check li{padding:5px 0 5px 26px;position:relative}
+ul.check li:before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:700}
+.shot{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+.cap{color:var(--muted);font-size:13px;margin:8px 0 18px}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+ol.steps li{counter-increment:s;padding:10px 0 10px 46px;position:relative}
+ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:32px;height:32px;border-radius:50%;background:var(--gold);color:#111;font-weight:700;display:flex;align-items:center;justify-content:center}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:#3a2a10;color:var(--gold);margin-left:6px;vertical-align:middle}
+footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--muted);font-size:14px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}.hero{padding-top:34px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav>
+  <div class="brand">SmartClock</div>
+  <div class="lang"><button data-l="de" class="on">DE</button><button data-l="en">EN</button></div>
+</nav></div></header>
+
+<main class="wrap">
+<div class="hero">
+  <h1 data-en="Your <span>SmallTV clock</span> as an info display – and a desktop widget for Windows">Deine <span>SmallTV-Uhr</span> als Infodisplay – und ein Desktop-Widget für Windows</h1>
+  <p class="lead" data-en="Weather, rain radar, music, gaming and more – drawn on your PC and sent to the GeekMagic SmallTV Ultra over Wi-Fi. No Home Assistant, no cloud account. No clock? The widget runs on its own.">Wetter, Regenradar, Musik, Gaming und mehr – auf dem PC gezeichnet und per WLAN an die GeekMagic SmallTV Ultra geschickt. Ohne Home Assistant, ohne Cloud-Konto. Keine Uhr? Das Widget läuft auch allein.</p>
+  <div class="btns">
+    <a class="btn main" href="https://github.com/EnigmaKs333/smartclock-geekmagic/releases/latest/download/SmartClock_Setup_Windows.exe" data-en="⬇ Download setup for Windows">⬇ Setup für Windows herunterladen</a>
+    <a class="btn" href="#uhr" data-en="For the SmallTV clock">Für die SmallTV-Uhr</a>
+    <a class="btn" href="#widget" data-en="Desktop widget only">Nur das Desktop-Widget</a>
+  </div>
+  <div class="note" data-en="Free and open source (MIT) · Windows 10/11 · German and English · <a href='https://github.com/EnigmaKs333/smartclock-geekmagic/releases/latest'>all files &amp; clock firmware</a>">Kostenlos und quelloffen (MIT) · Windows 10/11 · Deutsch und Englisch · <a href="https://github.com/EnigmaKs333/smartclock-geekmagic/releases/latest">alle Dateien &amp; Uhr-Firmware</a></div>
+  <img src="screenshots/clock_pages.png" alt="Seiten auf der Uhr: Wetter, Regenalarm, Pollen, Musik, Gaming, Gratisspiele, Mond">
+</div>
+
+<section id="uhr">
+  <div class="kicker" data-en="ON THE CLOCK">AUF DER UHR</div>
+  <h2 data-en="Everything at a glance – on 240 × 240 pixels">Alles auf einen Blick – auf 240 × 240 Pixeln</h2>
+  <p class="sub" data-en="The pages rotate automatically and adapt: music appears only while something is playing, gaming only while you play, warnings only when they matter.">Die Seiten wechseln automatisch und passen sich an: Musik erscheint nur, wenn etwas läuft, Gaming nur beim Spielen, Warnungen nur, wenn sie wichtig sind.</p>
+  <div class="grid3">
+    <div class="card"><h3 data-en="Weather">Wetter</h3><p data-en="Now, today, tomorrow, rain alarm, official DWD warnings, pollen, sun times.">Jetzt, heute, morgen, Regenalarm, amtliche DWD-Warnungen, Pollenflug, Sonnenzeiten.</p></div>
+    <div class="card"><h3 data-en="Music & gaming">Musik &amp; Gaming</h3><p data-en="“Now Playing” with cover (Spotify, Apple Music, browser …), game cover, FPS, GPU temperature, weekly summary.">„Now Playing“ mit Cover (Spotify, Apple Music, Browser …), Spielcover, FPS, GPU-Temperatur, Wochenbilanz.</p></div>
+    <div class="card"><h3 data-en="Sky & more">Himmel &amp; mehr</h3><p data-en="Moon phase, solar system, free games and your Steam wishlist, comment of the day, notifications.">Mondphase, Sonnensystem, Gratisspiele und Steam-Wunschliste, Kommentar des Tages, Benachrichtigungen.</p></div>
+  </div>
+</section>
+
+<section id="widget">
+  <div class="kicker" data-en="DESKTOP WIDGET – ALSO WITHOUT A CLOCK">DESKTOP-WIDGET – AUCH OHNE UHR</div>
+  <h2 data-en="A slim bar for your desktop">Eine schlanke Leiste für deinen Desktop</h2>
+  <p class="sub" data-en="Weather, rain radar, the sky “in front of you”, game deals, webcams and your PC values – in a bar you can dock anywhere, expand with tabs or minimise to a single line. In the setup simply choose “desktop widget only”.">Wetter, Niederschlagsradar, der Himmel „vor dir“, Spiele-Angebote, Webcams und deine PC-Werte – in einer Leiste, die du überall andocken, mit Reitern aufklappen oder auf eine Zeile minimieren kannst. Im Setup einfach „nur das Desktop-Widget“ wählen.</p>
+  <img class="shot" src="screenshots/widget.png" alt="Desktop-Widget mit Wetter, Vorhersage und Sonnensystem">
+  <div class="cap" data-en="The bar: weather, forecast, solar system; CPU/GPU temperature (FPS while gaming) in the header.">Die Leiste: Wetter, Vorhersage, Sonnensystem; CPU-/GPU-Temperatur (beim Spielen FPS) in der Kopfzeile.</div>
+  <div class="grid2">
+    <div><img class="shot" src="screenshots/widget_sky.png" alt="Aufgeklappter Reiter Himmel"><div class="cap" data-en="Expanded: the “Sky” tab with moon, photo times and the sky in front of you.">Aufgeklappt: Reiter „Himmel“ mit Mond, Foto-Zeiten und dem Himmel vor dir.</div></div>
+    <div><img class="shot" src="screenshots/widget_mini.png" alt="Minimiertes Widget"><div class="cap" data-en="Minimised: just time and PC values.">Minimiert: nur Uhrzeit und PC-Werte.</div>
+      <ul class="check">
+        <li data-en="Tabs: weather, precipitation radar (DWD), sky, games, info, webcams">Reiter: Wetter, Niederschlagsradar (DWD), Himmel, Spiele, Infos, Webcams</li>
+        <li data-en="Ten colour schemes, transparency, always on top">Zehn Farbschemata, Transparenz, immer im Vordergrund</li>
+        <li data-en="Hide tabs or minimise with one click">Reiter ausblenden oder minimieren mit einem Klick</li>
+      </ul></div>
+  </div>
+</section>
+
+<section>
+  <div class="kicker" data-en="SETTINGS">EINSTELLUNGEN</div>
+  <h2 data-en="SmartClock Studio">SmartClock Studio</h2>
+  <p class="sub" data-en="A real desktop app instead of a web page: every option with a live preview of the clock, a setup assistant on first start and a self-test.">Eine echte Desktop-App statt einer Webseite: jede Einstellung mit Live-Vorschau der Uhr, Einrichtungs-Assistent beim ersten Start und Selbsttest.</p>
+  <img class="shot" src="screenshots/studio.png" alt="SmartClock Studio mit Live-Vorschau">
+</section>
+
+<section>
+  <div class="kicker" data-en="OPTIONAL">OPTIONAL</div>
+  <h2><span data-en="Own firmware for the clock">Eigene Firmware für die Uhr</span><span class="badge" data-en="open">offen</span></h2>
+  <div class="grid2">
+    <div>
+      <p class="sub" data-en="SmartClock works with the clock's existing firmware. If you like, you can switch to the open stream firmware:">SmartClock läuft mit der Firmware, die schon auf der Uhr ist. Wer mag, steigt auf die offene Stream-Firmware um:</p>
+      <ul class="check">
+        <li data-en="Reconnects to Wi-Fi by itself after drop-outs">Verbindet sich nach WLAN-Ausfällen von selbst wieder</li>
+        <li data-en="Setup by QR code, settings page on your phone">Einrichtung per QR-Code, Einstellungsseite am Handy</li>
+        <li data-en="Live values every second, weather even when the PC is off">Live-Werte im Sekundentakt, Wetter auch bei ausgeschaltetem PC</li>
+        <li data-en="German and English, “forget Wi-Fi” for passing the clock on">Deutsch und Englisch, „WLAN vergessen“ zum Weitergeben</li>
+      </ul>
+      <p class="note" data-en="Flash at your own risk; a USB serial adapter is the fallback. SmartClock detects the firmware automatically.">Flashen auf eigene Verantwortung; Rettung notfalls per USB-Seriell-Adapter. SmartClock erkennt die Firmware selbst.</p>
+    </div>
+    <div><img class="shot" src="screenshots/clock_settings_page.png" alt="Einstellungsseite der Stream-Firmware" style="max-width:340px;margin:auto"></div>
+  </div>
+</section>
+
+<section>
+  <div class="kicker" data-en="GET STARTED">LOSLEGEN</div>
+  <h2 data-en="Set up in three steps">In drei Schritten eingerichtet</h2>
+  <ol class="steps">
+    <li data-en="<a href='https://github.com/EnigmaKs333/smartclock-geekmagic/releases/latest/download/SmartClock_Setup_Windows.exe'>Download <b>SmartClock_Setup_Windows.exe</b></a> and start it. If Windows shows “Windows protected your PC”: <i>More info → Run anyway</i> (the setup is not signed).">Die <a href="https://github.com/EnigmaKs333/smartclock-geekmagic/releases/latest/download/SmartClock_Setup_Windows.exe"><b>SmartClock_Setup_Windows.exe</b> herunterladen</a> und starten. Zeigt Windows „Der Computer wurde durch Windows geschützt“: <i>Weitere Informationen → Trotzdem ausführen</i> (das Setup ist nicht signiert).</li>
+    <li data-en="The assistant asks for language, location and your clock – or “desktop widget only”.">Der Assistent fragt Sprache, Ort und deine Uhr ab – oder „nur das Desktop-Widget“.</li>
+    <li data-en="Done. Fine-tune everything later in SmartClock Studio.">Fertig. Alles Weitere stellst du später im SmartClock Studio ein.</li>
+  </ol>
+  <p class="note" data-en="Linux / Raspberry Pi: experimental version, testers welcome – see <a href='https://github.com/EnigmaKs333/smartclock-geekmagic/blob/main/LINUX.md'>LINUX.md</a>. macOS: not supported yet.">Linux / Raspberry Pi: experimentelle Fassung, Tester gesucht – siehe <a href="https://github.com/EnigmaKs333/smartclock-geekmagic/blob/main/LINUX.md">LINUX.md</a>. macOS: noch nicht unterstützt.</p>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <p data-en="Weather data: <a href='https://open-meteo.com'>Open-Meteo</a> (CC BY 4.0), warnings, pollen and radar: Deutscher Wetterdienst. Map data © OpenStreetMap contributors. GeekMagic and SmallTV are trademarks of their owners; this project is not affiliated with them.">Wetterdaten: <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0), Warnungen, Pollen und Radar: Deutscher Wetterdienst. Kartendaten © OpenStreetMap-Mitwirkende. GeekMagic und SmallTV sind Marken ihrer Inhaber; dieses Projekt steht in keiner Verbindung zu ihnen.</p>
+  <p data-en="SmartClock by EnigmaKs333 · written in conversation with an AI (Claude by Anthropic) · MIT licence · <a href='https://github.com/EnigmaKs333/smartclock-geekmagic'>source code on GitHub</a>">SmartClock von EnigmaKs333 · im Gespräch mit einer KI (Claude von Anthropic) entstanden · MIT-Lizenz · <a href="https://github.com/EnigmaKs333/smartclock-geekmagic">Quellcode auf GitHub</a></p>
+</div></footer>
+
+<script>
+(function () {
+  var els = document.querySelectorAll("[data-en]");
+  els.forEach(function (e) { e.dataset.de = e.innerHTML; });
+  function set(l) {
+    els.forEach(function (e) { e.innerHTML = l === "en" ? e.dataset.en : e.dataset.de; });
+    document.documentElement.lang = l;
+    document.querySelectorAll(".lang button").forEach(function (b) { b.classList.toggle("on", b.dataset.l === l); });
+    try { localStorage.setItem("sc-lang", l); } catch (x) {}
+  }
+  document.querySelectorAll(".lang button").forEach(function (b) { b.onclick = function () { set(b.dataset.l); }; });
+  var saved = null;
+  try { saved = localStorage.getItem("sc-lang"); } catch (x) {}
+  set(saved || ((navigator.language || "de").slice(0, 2) === "de" ? "de" : "en"));
+})();
+</script>
+</body>
+</html>
