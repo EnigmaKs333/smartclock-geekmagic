@@ -5626,6 +5626,9 @@ def build_claude_usage_image(rt, usage=None, now=None, tokens=None):
         detail = _usage_detail(key, usage, tokens, now)
         if detail:
             draw.text((14, y + 48), detail, font=_fit_font(draw, detail, 212, 11, 9, bold=False), fill=dim)
+        # Ampelfarben behalten, auch im Gold-Theme (Prozentzahl + Akku)
+        img.info.setdefault("protect", []).append((150, y - 6, 228, y + 19, "meter"))
+        img.info["protect"].append((14, y + 20, 228, y + 45, "meter"))
     draw.line([(14, 186), (226, 186)], fill=(48, 44, 36), width=1)
     s = usage.get("five_hour")
     if s and s.get("resets_at"):
@@ -5640,7 +5643,8 @@ def build_claude_usage_image(rt, usage=None, now=None, tokens=None):
         else:
             txt, col = tr("Tempo: leer in") + " ~" + claude_usage.fmt_left(p[1]), (235, 70, 60)
         draw.text((120, 218), txt, font=_fit_font(draw, txt, 212, 11, 9, bold=False), fill=col, anchor="ma")
-    st = claude_usage.ping_stats() if (rt.get("claude_usage") or {}).get("ping_minutes") else None
+        img.info.setdefault("protect", []).append((14, 216, 226, 230, "meter"))
+    st =claude_usage.ping_stats() if (rt.get("claude_usage") or {}).get("ping_minutes") else None
     if st and st.get("count"):           # Verbrauch der Auto-Abfragen selbst
         txt = tr("Abfragen heute") + f": {st['count']}× · {claude_usage.fmt_tokens(st.get('tokens'))} Tokens"
         draw.text((120, 230), txt, font=_fit_font(draw, txt, 212, 9, 8, bold=False), fill=dim, anchor="ma")
