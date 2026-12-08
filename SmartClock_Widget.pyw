@@ -67,6 +67,11 @@ try:
 except Exception:
     DATA_DIR = os.path.dirname(os.path.abspath(__file__))
 
+try:
+    import claude_usage                  # Claude-Verbrauch (Statuszeile von Claude Code)
+except Exception:
+    claude_usage = None
+
 SCRIPT = os.path.abspath(__file__)
 FRAME_FILE = os.path.join(DATA_DIR, "cache", "widget_frame.png")
 STATE_FILE = os.path.join(DATA_DIR, "cache", "widget_state.json")
@@ -146,7 +151,7 @@ DEFAULTS = {
     "rounded": True,
     "autostart": True,
     "rotate_seconds": 15,          # 0 = keine Rotation (23.11.: 8 s war zu schnell)
-    "rotate_pages": ["hours", "hints", "sky", "event", "solar", "tomorrow", "alerts", "pollen", "deals", "comment"],
+    "rotate_pages": ["hours", "hints", "sky", "event", "solar", "tomorrow", "alerts", "pollen", "deals", "comment", "claude_usage"],
     "hotkey": True,                # Strg+Alt+W blendet das Widget ein/aus
     "volume_wheel": True,          # Mausrad ueber "Now Playing" = Lautstaerke (Zoom dann mit Strg+Mausrad)
     "astro_every_minutes": 10,
@@ -239,6 +244,12 @@ def load_cfg():
         cfg["solar_days_per_second"] = 1.0
         cfg.setdefault("solar_home", True)
         cfg["version"] = 12
+    if cfg.get("version", 1) < 13:             # v13: Seite "Claude-Verbrauch" in die Rotation aufnehmen
+        pages = list(cfg.get("rotate_pages") or DEFAULTS["rotate_pages"])
+        if "claude_usage" not in pages:
+            pages.append("claude_usage")
+        cfg["rotate_pages"] = pages
+        cfg["version"] = 13
     return cfg
 
 
@@ -595,6 +606,19 @@ def data_deals():
     return sorted([i for i in items if i.get("kind") in order], key=lambda i: order[i["kind"]])
 
 
+def data_claude_usage():
+    """Claude-Verbrauch (aus der Statuszeile von Claude Code) oder None."""
+    try:
+        return claude_usage.read_usage() if claude_usage else None
+    except Exception:
+        return None
+
+
+def claude_pinned():
+    """Dauer-Modus aus dem Studio: rechts immer der Claude-Verbrauch."""
+    return bool(((read_json(SC_CONFIG_FILE) or {}).get("claude_usage") or {}).get("pin")) and claude_usage is not None
+
+
 def data_comment():
     c = read_json(COMMENT_FILE) or {}
     if c.get("text") and c.get("day") == datetime.now().strftime("%Y-%m-%d"):
@@ -821,12 +845,15 @@ def rotation_pages(st, cfg, astro_due=True, astro_pick=0):
         "pollen": bool(data_pollen()),
         "deals": bool(data_deals()),
         "comment": bool(data_comment()),
+        "claude_usage": bool(data_claude_usage()),
         "sky": sky_wanted(),
         "event": event_wanted(),
         "solar": bool(_astro()),
         "hints": bool(data_hints(st)),
     }
     pages = [p for p in cfg.get("rotate_pages", DEFAULTS["rotate_pages"]) if have.get(p)]
+    if claude_pinned():
+        pages = [p for p in pages if p != "claude_usage"]     # steht schon dauerhaft rechts
     # Himmelsseiten nicht staendig: hoechstens alle astro_every_minutes eine davon, reihum
     astro = [p for p in pages if p in ASTRO_PAGES]
     keep = astro[astro_pick % len(astro)] if (astro and astro_due) else None
@@ -900,12 +927,14 @@ def render_content(W, H, st, extras=None):
     # Mitte: Grundbild (Regen; bei Musik/Spiel Sonnensystem) oder eine Unterbrechung
     if page == "event":
         _EVENT_BOXES.append((div1, 0, div2, H))
-    if page and (w or page in ("solar", "event", "sky", "deals", "comment", "hints")):
+    if page and (w or page in ("solar", "event", "sky", "deals", "comment", "hints", "claude_usage")):
         PAGE_DRAW.get(page, draw_r_rain)(img, d, S, x2, mid_right, w or {})
         draw_dots(mid_right)
     d.line([div2, S(28), div2, H - S(28)], fill=(48, 44, 36), width=max(1, S(1.2)))
     # rechts
-    if busy == "game":
+    if claude_pinned():
+        draw_r_claude(img, d, S, x3, right, w or {})
+    elif busy == "game":
         draw_game_compact(img, d, S, x3, right, game)
     elif busy:
         draw_music(img, d, S, x3, right, st, st.get("track"))
@@ -1658,9 +1687,39 @@ def draw_game_compact(img, d, S, x3, right, g):
         y += S(28)
 
 
+def draw_r_claude(img, d, S, x3, right, w):
+    """Claude-Verbrauch: Session (5 h) und Woche als Balken mit Restzeit bis zum Reset."""
+    u = data_claude_usage()
+    _title(d, S, x3, "CLAUDE")
+    if not u:
+        d.text((x3, S(50)), "Noch keine Daten", font=font(S(15)), fill=WHITE)
+        for i, ln in enumerate(wrap(d, "Claude Code öffnen und eine Nachricht schicken.", font(S(12), False), right - x3, 3)):
+            d.text((x3, S(72) + i * S(15)), ln, font=font(S(12), False), fill=GREY)
+        return
+    now = time.time()
+    y = S(46)
+    for key, label in (("five_hour", "Session"), ("seven_day", "Woche")):
+        wv = u.get(key)
+        pct = wv["pct"] if wv else None
+        col = claude_usage.level_color(pct)
+        d.text((x3, y + S(6)), label, font=font(S(12), False), fill=GREY)
+        d.text((right, y), f"{pct:.0f}%" if pct is not None else "–", font=font(S(22)), fill=WHITE, anchor="ra")
+        d.rounded_rectangle([x3, y + S(28), right, y + S(34)], radius=S(3), fill=(45, 45, 52))
+        if pct:
+            d.rounded_rectangle([x3, y + S(28), x3 + max(S(6), int((right - x3) * min(1, pct / 100))), y + S(34)],
+                                radius=S(3), fill=col)
+        if wv and wv.get("resets_at"):
+            left = "Reset in " + claude_usage.fmt_left(wv["resets_at"] - now)
+            d.text((x3, y + S(38)), fit(d, left, font(S(11), False), right - x3), font=font(S(11), False), fill=DIM)
+        y += S(62)
+    if u["age"] > 15 * 60:
+        d.text((right, S(176)), "Stand " + claude_usage.fmt_age(u["age"]), font=font(S(10), False),
+               fill=(200, 150, 70), anchor="rb")
+
+
 PAGE_DRAW = {"hours": draw_r_hours, "tomorrow": draw_r_tomorrow, "alerts": draw_r_alerts,
              "pollen": draw_r_pollen, "deals": draw_r_deals, "comment": draw_r_comment, "sky": draw_r_sky,
-             "event": draw_r_event, "solar": draw_r_solar, "hints": draw_r_hints,
+             "event": draw_r_event, "solar": draw_r_solar, "hints": draw_r_hints, "claude_usage": draw_r_claude,
              "rain": lambda img, d, S, x, r, w: draw_r_rain(img, d, S, x, r, w)}
 
 

@@ -298,6 +298,22 @@ STUDIO_EN = {
     "0 = kein Hinweis, nur Banner": "0 = no notice, banner only", "0 = nur beim Sperren": "0 = only when locking",
     "(kein Log)": "(no log)", "Prüfe … (dauert bis zu 15 Sekunden)\n": "Checking … (takes up to 15 seconds)\n",
     "Ab 14 Uhr wird's nass – Schirm einpacken und die Kapuze gleich mit.": "From 2 pm it gets wet – pack an umbrella and the hood too.",
+    # Claude-Verbrauch
+    "Claude-Verbrauch": "Claude usage", "Session und Woche aus Claude Code – nur wenn Werte da sind": "Session and week from Claude Code – only when there are values",
+    "Zeigt, wie viel von deinem Claude-Abo verbraucht ist: Session (5 Stunden) und Woche, dazu die Zeit bis zum Reset. Die Werte kommen offiziell aus der Statuszeile von Claude Code – ohne Login-Daten. Sie werden nach jeder Antwort in Claude Code frisch, dazwischen bleibt der letzte Stand stehen.":
+        "Shows how much of your Claude plan is used: session (5 hours) and week, plus the time until reset. The values come officially from the Claude Code status line – no login data. They refresh after every reply in Claude Code; in between the last value stays.",
+    "Uhr bleibt auf dieser Seite": "Clock stays on this page",
+    "Dauer-Modus, auch rechts im Desktop-Widget. Spiel und Abwesenheit gehen weiterhin vor": "Permanent mode, also on the right of the desktop widget. Gaming and away mode still take priority",
+    "Anzeigedauer in der Rotation": "Display time in rotation", "In der Rotation nur Werte jünger als": "In rotation only values newer than",
+    "Mit Claude Code verbinden": "Connect to Claude Code", "Trennen": "Disconnect",
+    "In Claude Code eingetragen:": "Set up in Claude Code:", "ja": "yes", "nein": "no", "Session (5 h)": "Session (5 h)", "Stand:": "Updated:",
+    "Noch keine Werte. Claude Code öffnen und eine Nachricht schicken.": "No values yet. Open Claude Code and send a message.",
+    "Nur in der Skript-Fassung verfügbar.": "Only available in the script version.",
+    "~/.claude/settings.json ist kein gültiges JSON – bitte erst reparieren.": "~/.claude/settings.json is not valid JSON – please fix it first.",
+    "Eingetragen. Ab der nächsten Antwort in Claude Code kommen die Werte an.": "Set up. Values arrive with the next reply in Claude Code.",
+    "War nicht eingetragen.": "Was not set up.", "Ausgetragen.": "Removed.", "Ausgetragen, alte Statuszeile wiederhergestellt.": "Removed, previous status line restored.",
+    "Echte Werte aus Claude Code": "Real values from Claude Code",
+    "Beispielwerte – echte kommen nach der ersten Antwort in Claude Code": "Sample values – real ones arrive after the first reply in Claude Code",
 }
 
 # Texte, an die das Programm etwas anhaengt (Zahlen, Namen, Fehler): Anfang uebersetzen, Rest bleibt.
