@@ -416,7 +416,10 @@ DEFAULT_CONFIG = {
         "pin": False,                       # Uhr bleibt dauerhaft auf der Claude-Verbrauchsseite (Spiel/Abwesenheit gehen vor)
         "seconds": 15,                      # Anzeigedauer in der normalen Rotation
         "max_age_hours": 24,                # aeltere Werte in der Rotation nicht mehr zeigen
-        "ping_minutes": 0,                  # Auto-Abfrage an Claude Code alle n Minuten (0 = aus), ca. 1.000 Tokens je Abfrage
+        # "mode": normal | alternate (jede 2. Seite) | auto (nach Verbrauch) | pin (fest); fehlt er, gilt "pin" oben
+        "auto_alt_pct": 60,                 # auto: ab hier im Wechsel
+        "auto_pin_pct": 80,                 # auto: ab hier fest
+        "ping_minutes": 0,                # Auto-Abfrage an Claude Code alle n Minuten (0 = aus), ca. 1.000 Tokens je Abfrage
     },
     "pages": {
         "order": ["weather_alerts", "music", "weather_now", "claude_usage", "messages", "claude", "weather_today", "weather_tomorrow", "deals", "pollen", "moon"],
@@ -5653,7 +5656,11 @@ def build_claude_usage_image(rt, usage=None, now=None, tokens=None):
 
 
 def claude_usage_pinned(rt):
-    return bool((rt.get("claude_usage") or {}).get("pin")) and claude_usage is not None
+    """Fest auf der Claude-Seite: Modus "fest" oder "nach Verbrauch" ab der Schwelle (Standard 80 %)."""
+    return claude_usage is not None and claude_usage.pinned(rt.get("claude_usage") or {})
+
+
+_CU_SHOWN = {"at": 0.0}
 
 
 def show_claude_usage(rt):
@@ -5665,8 +5672,19 @@ def show_claude_usage(rt):
     if not usage or usage["age"] > float(cu.get("max_age_hours", 24)) * 3600:
         return False
     if upload_image(rt, build_claude_usage_image(rt, usage), "claude_usage.jpg"):
+        _CU_SHOWN["at"] = time.time()
         return sleep_interruptible(int(cu.get("seconds", 15)))
     return False
+
+
+def maybe_interleave_claude_usage(rt):
+    """Im Wechsel: nach jeder anderen Seite wieder Claude (Modus "im Wechsel" oder "nach Verbrauch" ab 60 %).
+    Nicht doppelt hintereinander, wenn die Seite davor nichts gezeigt hat."""
+    if not claude_usage or not claude_usage.interleave(rt.get("claude_usage") or {}):
+        return False
+    if time.time() - _CU_SHOWN["at"] < int((rt.get("claude_usage") or {}).get("seconds", 15)) + 5:
+        return False
+    return show_claude_usage(rt)
 
 
 def handle_claude_usage_pin(rt):
@@ -5964,6 +5982,8 @@ def main():
                     weather = weather or fetch_weather(rt)
                     if show_weather_tomorrow(rt, weather):
                         break
+                if page != "claude_usage" and maybe_interleave_claude_usage(rt):
+                    break
         except Exception as e:
             debug_log(f"main error: {e}")
             time.sleep(10)

@@ -1547,8 +1547,13 @@ class SmartClockStudio(ctk.CTk):
                          "Sie werden nach jeder Antwort in Claude Code frisch, dazwischen bleibt der letzte Stand stehen."
                          " Tokens zählt SmartClock aus den lokalen Claude-Code-Logs dieses PCs (ohne Cache-Lesezugriffe). „Übrig“ ist nur eine grobe Schätzung: Chat auf claude.ai und andere Geräte zählen beim Limit mit, aber nicht bei den Tokens. Das Tempo kommt aus dem Verlauf der Prozentwerte.")
         self.add_fields(body, [
-            B("claude_usage", "pin", "Uhr bleibt auf dieser Seite",
-              "Dauer-Modus, auch rechts im Desktop-Widget. Spiel und Abwesenheit gehen weiterhin vor"),
+            C("claude_usage", "mode", "Claude-Seite auf der Uhr",
+              [("normal", "Normal in der Rotation"), ("alternate", "Im Wechsel (nach jeder Seite)"),
+               ("auto", "Nach Verbrauch"), ("pin", "Fest (Uhr bleibt auf dieser Seite)")],
+              "Nach Verbrauch: normal, ab der ersten Schwelle im Wechsel, ab der zweiten fest. Außer bei „Normal“ steht "
+              "der Verbrauch auch dauerhaft rechts im Desktop-Widget. Spiel und Abwesenheit gehen immer vor"),
+            I("claude_usage", "auto_alt_pct", "Nach Verbrauch: im Wechsel ab", 10, 100, 5, "%"),
+            I("claude_usage", "auto_pin_pct", "Nach Verbrauch: fest ab", 10, 100, 5, "%"),
             I("claude_usage", "seconds", "Anzeigedauer in der Rotation", 5, 60, 1, "s"),
             I("claude_usage", "max_age_hours", "In der Rotation nur Werte jünger als", 1, 168, 1, "h"),
             I("claude_usage", "ping_minutes", "Auto-Abfrage alle", 0, 120, 5, "min",

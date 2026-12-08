@@ -128,6 +128,52 @@ def level_color(pct):
     return LEVELS[-1][1]
 
 
+MODES = ("normal", "alternate", "auto", "pin")
+
+
+def mode(cu):
+    """Rotations-Modus aus der Einstellung: normal | alternate (jede 2. Seite) | auto (nach Verbrauch) | pin (fest).
+    Aeltere Einstellung "pin": true gilt als "pin"."""
+    m = (cu or {}).get("mode")
+    if m in MODES:
+        return m
+    return "pin" if (cu or {}).get("pin") else "normal"
+
+
+def level(usage):
+    """Hoechster Verbrauch aus Session und Woche in Prozent, None ohne Werte."""
+    vals = [w["pct"] for w in ((usage or {}).get(k) for k in WINDOWS) if w and w.get("pct") is not None]
+    return max(vals) if vals else None
+
+
+def _auto_level(cu, usage):
+    if not usage or usage["age"] > float((cu or {}).get("max_age_hours", 24)) * 3600:
+        return None
+    return level(usage)
+
+
+def pinned(cu, usage=None):
+    """Uhr bleibt fest auf der Claude-Seite: Modus "pin", oder "auto" ab auto_pin_pct (Standard 80 %)."""
+    m = mode(cu)
+    if m == "pin":
+        return True
+    if m == "auto":
+        lv = _auto_level(cu, usage if usage is not None else read_usage())
+        return lv is not None and lv >= float(cu.get("auto_pin_pct", 80))
+    return False
+
+
+def interleave(cu, usage=None):
+    """Claude-Seite nach jeder anderen Seite: Modus "alternate", oder "auto" ab auto_alt_pct (Standard 60 %)."""
+    m = mode(cu)
+    if m == "alternate":
+        return True
+    if m == "auto":
+        lv = _auto_level(cu, usage if usage is not None else read_usage())
+        return lv is not None and lv >= float(cu.get("auto_alt_pct", 60))
+    return False
+
+
 def cell_color(i, cells):
     """Farbe einer Akku-Zelle nach ihrer Lage (Zelle 1 gruen ... letzte rot) - der Balken zeigt so alle Stufen."""
     return level_color((i + 0.5) * 100.0 / cells)

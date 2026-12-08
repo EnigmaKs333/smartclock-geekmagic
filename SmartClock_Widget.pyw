@@ -615,8 +615,10 @@ def data_claude_usage():
 
 
 def claude_pinned():
-    """Dauer-Modus aus dem Studio: rechts immer der Claude-Verbrauch."""
-    return bool(((read_json(SC_CONFIG_FILE) or {}).get("claude_usage") or {}).get("pin")) and claude_usage is not None
+    """Rechts immer der Claude-Verbrauch, sobald die Claude-Seite nicht nur normal mitrotiert (fest, im Wechsel, nach Verbrauch)."""
+    if claude_usage is None:
+        return False
+    return claude_usage.mode((read_json(SC_CONFIG_FILE) or {}).get("claude_usage") or {}) != "normal"
 
 
 def data_comment():

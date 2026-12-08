@@ -76,9 +76,11 @@ def main():
         code = child.poll()
         if code is not None:
             hint = f" = Absturz ({CRASH_CODES[code]}), Details in smartclock_crash.log" if code in CRASH_CODES else ""
-            log(f"Skript beendet (Code {code}{hint}) - Neustart in {backoff} s")
-            time.sleep(backoff)
-            backoff = min(backoff * 2, 300)  # bei Dauerabsturz nicht im Sekundentakt neu starten
+            wait = 5 if code == 0 else backoff   # Code 0 = gewollter Neustart (Update) -> sofort, Wartezeit bleibt
+            log(f"Skript beendet (Code {code}{hint}) - Neustart in {wait} s")
+            time.sleep(wait)
+            if code != 0:
+                backoff = min(backoff * 2, 300)  # bei Dauerabsturz nicht im Sekundentakt neu starten
             child, started = start_child(), time.time()
             log(f"Skript neu gestartet (PID {child.pid})")
             continue
