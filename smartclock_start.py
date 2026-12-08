@@ -5674,6 +5674,10 @@ def handle_claude_usage_pin(rt):
     if not claude_usage_pinned(rt):
         return False
     debug_log("Claude-Verbrauch: Dauer-Modus an")
+    try:
+        code_mtime = os.path.getmtime(os.path.abspath(__file__))
+    except OSError:
+        code_mtime = None
     while True:
         heartbeat("claude_usage")
         rt = get_runtime(load_config())
@@ -5690,7 +5694,16 @@ def handle_claude_usage_pin(rt):
         if not is_clock_reachable(rt):
             return True                 # Hauptschleife kuemmert sich (Suche, Widget-Daten)
         upload_image_if_changed(rt, build_claude_usage_image(rt), "claude_usage.jpg")
+        try:
+            fetch_weather(rt)               # Widget zeigt links weiter das Wetter (sonst "wartet auf SmartClock")
+        except Exception:
+            pass
         widget_state_tick(rt)
+        try:
+            if code_mtime and not getattr(sys, "frozen", False) and os.path.getmtime(os.path.abspath(__file__)) != code_mtime:
+                return True                 # Code geaendert -> Hauptschleife startet ueber den Watchdog neu
+        except OSError:
+            pass
         _sleep_with_mic(rt, 5)
 
 
