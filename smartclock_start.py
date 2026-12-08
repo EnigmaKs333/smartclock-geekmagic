@@ -52,6 +52,11 @@ except Exception:
     psutil = None
 
 try:
+    import claude_usage                 # Claude-Verbrauch aus der Statuszeile von Claude Code
+except Exception:
+    claude_usage = None
+
+try:
     import pynvml
 except Exception:
     pynvml = None
@@ -407,8 +412,13 @@ DEFAULT_CONFIG = {
         "ignore_apps": [],
         "away_notice": True,                # Hinweis beim Einstecken auch im Abwesenheitsmodus
     },
+    "claude_usage": {
+        "pin": False,                       # Uhr bleibt dauerhaft auf der Claude-Verbrauchsseite (Spiel/Abwesenheit gehen vor)
+        "seconds": 15,                      # Anzeigedauer in der normalen Rotation
+        "max_age_hours": 24,                # aeltere Werte in der Rotation nicht mehr zeigen
+    },
     "pages": {
-        "order": ["weather_alerts", "music", "weather_now", "messages", "claude", "weather_today", "weather_tomorrow", "deals", "pollen", "moon"],
+        "order": ["weather_alerts", "music", "weather_now", "claude_usage", "messages", "claude", "weather_today", "weather_tomorrow", "deals", "pollen", "moon"],
         "weather_now_seconds": 20,
         "appointment_seconds": 15,
         "weather_today_seconds": 12,
@@ -533,6 +543,7 @@ def get_runtime(cfg):
         "calendars": cfg["calendars"],
         "design": cfg.get("design", {}),
         "claude": cfg.get("claude", {}),
+        "claude_usage": cfg.get("claude_usage", {}),
         "maintenance": cfg.get("maintenance", {}),
         "deals": cfg.get("deals", {}),
         "mic_overlay": cfg.get("mic_overlay", {}),
@@ -2363,6 +2374,10 @@ def _widget_state(rt):
             ms = mw.state
             st["mic"] = {"active": bool(ms.get("active")), "muted": bool(ms.get("muted")),
                          "apps": list(ms.get("apps") or [])}
+    except Exception:
+        pass
+    try:
+        st["claude_usage"] = claude_usage.read_usage() if claude_usage else None
     except Exception:
         pass
     g = _WIDGET.get("game")
@@ -5539,6 +5554,136 @@ def show_claude_page(rt):
     return False
 
 
+# ---------------------------------------------------------------- Claude-Verbrauch (Statuszeile von Claude Code)
+
+_CU_LABELS = {"five_hour": "Session", "seven_day": "Woche"}
+
+
+def _usage_battery(draw, x0, y0, x1, y1, pct, color, cells=10):
+    """Akku-Balken: Rahmen, Pluspol rechts, gefuellte Zellen nach Verbrauch."""
+    nub = 6
+    draw.rounded_rectangle([x0, y0, x1 - nub, y1], radius=4, outline=(150, 150, 158), width=2)
+    draw.rectangle([x1 - nub + 1, y0 + (y1 - y0) // 3, x1, y1 - (y1 - y0) // 3], fill=(150, 150, 158))
+    ix0, iy0, ix1, iy1 = x0 + 5, y0 + 5, x1 - nub - 5, y1 - 5
+    gap = 3
+    cw = (ix1 - ix0 - gap * (cells - 1)) / float(cells)
+    full = (pct or 0) / 100.0 * cells
+    for i in range(cells):
+        cx0 = int(round(ix0 + i * (cw + gap)))
+        cx1 = int(round(ix0 + i * (cw + gap) + cw))
+        if i + 1 <= full:
+            draw.rectangle([cx0, iy0, cx1, iy1], fill=color)
+        elif i < full:                                   # angebrochene Zelle anteilig
+            draw.rectangle([cx0, iy0, cx0 + max(1, int((cx1 - cx0) * (full - i))), iy1], fill=color)
+        else:
+            draw.rectangle([cx0, iy0, cx1, iy1], fill=(34, 34, 40))
+
+
+def _usage_detail(key, usage, tokens, now):
+    """Kleine Zeile unter dem Akku: Tokens (geschaetzt) und bei der Woche die Restzeit."""
+    parts = []
+    tk = (tokens or {}).get(key) or {}
+    if tk.get("used"):
+        txt = f"{claude_usage.fmt_tokens(tk['used'])} Tokens"
+        if tk.get("left"):
+            txt += f" · ≈{claude_usage.fmt_tokens(tk['left'])} " + tr("übrig")
+        parts.append(txt)
+    w = usage.get(key)
+    if key == "seven_day" and w and w.get("resets_at"):
+        parts.append(tr("Reset in") + " " + claude_usage.fmt_left(w["resets_at"] - now))
+    return " · ".join(parts)
+
+
+def build_claude_usage_image(rt, usage=None, now=None, tokens=None):
+    now = now or time.time()
+    if usage is None and claude_usage:
+        usage = claude_usage.read_usage(now)
+    img = Image.new("RGB", IMG_SIZE, color=BG_COLOR)
+    draw = ImageDraw.Draw(img)
+    soft, dim = (232, 232, 236), (125, 125, 135)
+    stale = usage and usage["age"] > 15 * 60
+    _header(draw, "Claude", tr(claude_usage.fmt_age(usage["age"])) if stale else None, (200, 150, 70))
+    if not usage:
+        draw.text((120, 96), tr("Noch keine Daten"), font=_font(18, bold=True), fill=soft, anchor="ma")
+        y = 128
+        for line in _wrap_px(draw, tr("Claude Code öffnen und eine Nachricht schicken."), _font(13), 200, 3):
+            draw.text((120, y), line, font=_font(13), fill=dim, anchor="ma")
+            y += 18
+        return img
+    if tokens is None:
+        try:
+            tokens = claude_usage.token_summary(usage, now)
+        except Exception:
+            tokens = {}
+    for key, y in (("five_hour", 54), ("seven_day", 120)):
+        w = usage.get(key)
+        pct = w["pct"] if w else None
+        col = claude_usage.level_color(pct)
+        draw.text((14, y), tr(_CU_LABELS[key]), font=_font(13), fill=dim)
+        draw.text((226, y - 4), f"{pct:.0f}%" if pct is not None else "–", font=_font(22, bold=True), fill=col, anchor="ra")
+        _usage_battery(draw, 14, y + 20, 226, y + 44, pct, col)
+        detail = _usage_detail(key, usage, tokens, now)
+        if detail:
+            draw.text((14, y + 48), detail, font=_fit_font(draw, detail, 212, 11, 9, bold=False), fill=dim)
+    draw.line([(14, 186), (226, 186)], fill=(48, 44, 36), width=1)
+    s = usage.get("five_hour")
+    if s and s.get("resets_at"):
+        main = tr("Reset in") + " " + claude_usage.fmt_left(s["resets_at"] - now)
+    else:
+        main = tr("Session frei")
+    draw.text((120, 191), main, font=_fit_font(draw, main, 212, 20, 12), fill=soft, anchor="ma")
+    p = claude_usage.pace(usage, "five_hour", now)
+    if p:
+        if p[0] == "ok":
+            txt, col = tr("Tempo reicht bis zum Reset"), (80, 200, 110)
+        else:
+            txt, col = tr("Tempo: leer in") + " ~" + claude_usage.fmt_left(p[1]), (235, 70, 60)
+        draw.text((120, 218), txt, font=_fit_font(draw, txt, 212, 11, 9, bold=False), fill=col, anchor="ma")
+    return img
+
+
+def claude_usage_pinned(rt):
+    return bool((rt.get("claude_usage") or {}).get("pin")) and claude_usage is not None
+
+
+def show_claude_usage(rt):
+    """Seite in der Rotation - nur wenn es frische Werte gibt."""
+    if not claude_usage:
+        return False
+    cu = rt.get("claude_usage") or {}
+    usage = claude_usage.read_usage()
+    if not usage or usage["age"] > float(cu.get("max_age_hours", 24)) * 3600:
+        return False
+    if upload_image(rt, build_claude_usage_image(rt, usage), "claude_usage.jpg"):
+        return sleep_interruptible(int(cu.get("seconds", 15)))
+    return False
+
+
+def handle_claude_usage_pin(rt):
+    """Dauer-Modus: Uhr bleibt auf der Claude-Seite. Spiel und Abwesenheit gehen weiterhin vor."""
+    if not claude_usage_pinned(rt):
+        return False
+    debug_log("Claude-Verbrauch: Dauer-Modus an")
+    while True:
+        heartbeat("claude_usage")
+        rt = get_runtime(load_config())
+        handle_resume(rt)
+        apply_brightness(rt)
+        mic_tick(rt)
+        if not claude_usage_pinned(rt):
+            debug_log("Claude-Verbrauch: Dauer-Modus aus")
+            return True
+        if away_blocks_rotation(rt):
+            return True
+        if rt["gaming"].get("enabled", True) and detect_game_active(rt)[0]:
+            return True
+        if not is_clock_reachable(rt):
+            return True                 # Hauptschleife kuemmert sich (Suche, Widget-Daten)
+        upload_image_if_changed(rt, build_claude_usage_image(rt), "claude_usage.jpg")
+        widget_state_tick(rt)
+        _sleep_with_mic(rt, 5)
+
+
 # ---------------------------------------------------------------- Aufraeumen (regelmaessig)
 
 HOUSEKEEPING_STATE = os.path.join(SCRIPT_DIR, "cache", "housekeeping.json")
@@ -5728,6 +5873,8 @@ def main():
                 continue
             if handle_away(rt):
                 continue
+            if handle_claude_usage_pin(rt):
+                continue
             if handle_music_priority(rt):
                 continue
             order = list(rt["pages"].get("order", DEFAULT_CONFIG["pages"]["order"]))
@@ -5739,6 +5886,8 @@ def main():
                 if handle_gaming_priority(rt):
                     break
                 if away_blocks_rotation(rt):
+                    break
+                if claude_usage_pinned(rt):
                     break
                 if handle_music_priority(rt):
                     break
@@ -5765,6 +5914,9 @@ def main():
                         break
                 elif page == "claude":
                     if show_claude_page(rt):
+                        break
+                elif page == "claude_usage":
+                    if show_claude_usage(rt):
                         break
                 elif page == "music":
                     maybe_show_now_playing(rt)
