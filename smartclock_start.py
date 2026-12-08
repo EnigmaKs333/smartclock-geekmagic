@@ -2577,6 +2577,7 @@ def handle_music_priority(rt):
         return False
     last = {"key": None, "at": 0.0}
     mc = {"next": time.time() + 120, "job": None}  # erster Musik-Spruch fruehestens nach 2 Minuten
+    mstart = time.time()
     while True:
         heartbeat("musik")
         rt = get_runtime(load_config())
@@ -2610,6 +2611,11 @@ def handle_music_priority(rt):
                                                             "music_comment_idle_minutes", 15, 45) * 60
                 last = {"key": None, "at": 0.0}  # Musikseite danach sofort wieder senden
                 continue
+        cu_gap, cu_show = claude_music_slot(rt)
+        if cu_gap and now - max(_CU_SHOWN["at"], mstart) >= cu_gap:
+            show_claude_usage_brief(rt, cu_show)    # Claude kurz einblenden, Musik bleibt vorne
+            last = {"key": None, "at": 0.0}
+            continue
         if key != last["key"] or not progress or now - last["at"] >= refresh:
             if upload_image_if_changed(rt, build_now_playing_image(rt, track), "now_playing.jpg"):
                 last = {"key": key, "at": now}
@@ -5677,6 +5683,31 @@ def show_claude_usage(rt):
     return False
 
 
+def claude_music_slot(rt):
+    """Claude waehrend Musik: (Abstand, Anzeigedauer) in Sekunden oder (None, None).
+    Ausser bei "normal": alle 2 Minuten 10 s; ist die Seite gerade fest (Modus fest / ab 80 %), Musik und Claude im Wechsel."""
+    if not claude_usage:
+        return None, None
+    cu = rt.get("claude_usage") or {}
+    if claude_usage.mode(cu) == "normal":
+        return None, None
+    usage = claude_usage.read_usage()
+    if not usage or usage["age"] > float(cu.get("max_age_hours", 24)) * 3600:
+        return None, None
+    if claude_usage.pinned(cu, usage):
+        show = int(cu.get("seconds", 15))
+        return show + int(cu.get("music_alt_seconds", 20)), show
+    return int(cu.get("music_every_seconds", 120)), int(cu.get("music_show_seconds", 10))
+
+
+def show_claude_usage_brief(rt, seconds):
+    if upload_image(rt, build_claude_usage_image(rt), "claude_usage.jpg"):
+        _CU_SHOWN["at"] = time.time()
+        _sleep_with_mic(rt, seconds)
+    else:
+        _CU_SHOWN["at"] = time.time()          # Uhr nicht erreichbar: nicht sofort erneut versuchen
+
+
 def maybe_interleave_claude_usage(rt):
     """Im Wechsel: nach jeder anderen Seite wieder Claude (Modus "im Wechsel" oder "nach Verbrauch" ab 60 %).
     Nicht doppelt hintereinander, wenn die Seite davor nichts gezeigt hat."""
@@ -5711,6 +5742,8 @@ def handle_claude_usage_pin(rt):
             return True
         if not is_clock_reachable(rt):
             return True                 # Hauptschleife kuemmert sich (Suche, Widget-Daten)
+        if rt["music"].get("priority", True) and get_now_playing(rt):
+            return True                 # Musik geht vor (Claude wird dort im Wechsel eingeblendet)
         upload_image_if_changed(rt, build_claude_usage_image(rt), "claude_usage.jpg")
         try:
             fetch_weather(rt)               # Widget zeigt links weiter das Wetter (sonst "wartet auf SmartClock")
@@ -5916,9 +5949,9 @@ def main():
                 continue
             if handle_away(rt):
                 continue
-            if handle_claude_usage_pin(rt):
+            if handle_music_priority(rt):       # Musik geht vor, Claude wird dort kurz eingeblendet
                 continue
-            if handle_music_priority(rt):
+            if handle_claude_usage_pin(rt):
                 continue
             order = list(rt["pages"].get("order", DEFAULT_CONFIG["pages"]["order"]))
             weather = None

@@ -309,8 +309,8 @@ STUDIO_EN = {
     "Claude-Seite auf der Uhr": "Claude page on the clock", "Normal in der Rotation": "Normal in rotation",
     "Im Wechsel (nach jeder Seite)": "Alternating (after every page)", "Nach Verbrauch": "By usage",
     "Fest (Uhr bleibt auf dieser Seite)": "Fixed (clock stays on this page)",
-    "Nach Verbrauch: normal, ab der ersten Schwelle im Wechsel, ab der zweiten fest. Außer bei „Normal“ steht der Verbrauch auch dauerhaft rechts im Desktop-Widget. Spiel und Abwesenheit gehen immer vor":
-        "By usage: normal, alternating from the first threshold, fixed from the second. Except for “Normal”, usage is also shown permanently on the right of the desktop widget. Gaming and away mode always take priority",
+    "Nach Verbrauch: normal, ab der ersten Schwelle im Wechsel, ab der zweiten fest. Außer bei „Normal“ steht der Verbrauch auch dauerhaft rechts im Desktop-Widget. Musik, Spiel und Abwesenheit gehen vor – während Musik blendet die Uhr Claude alle 2 Minuten kurz ein, ist die Seite gerade fest, im Wechsel mit der Musik":
+        "By usage: normal, alternating from the first threshold, fixed from the second. Except for “Normal”, usage is also shown permanently on the right of the desktop widget. Music, gaming and away mode take priority – during music the clock briefly shows Claude every 2 minutes, or alternates with the music when the page is currently fixed",
     "Nach Verbrauch: im Wechsel ab": "By usage: alternating from", "Nach Verbrauch: fest ab": "By usage: fixed from",
     "Auto-Abfrage alle": "Auto query every", "Jetzt abfragen": "Query now", "Frage Claude Code ab …": "Asking Claude Code …",
     "0 = aus. Hält die Werte frisch, auch wenn du Claude nur am Handy oder im Browser nutzt: eine Mini-Anfrage an Claude Code (kleinstes Modell, ohne Projektdateien), ca. 1.000 Tokens je Abfrage. Fällt aus, wenn Claude Code gerade ohnehin frische Werte geliefert hat. Einmalig nötig: claude_anmelden.bat":

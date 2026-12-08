@@ -1551,7 +1551,8 @@ class SmartClockStudio(ctk.CTk):
               [("normal", "Normal in der Rotation"), ("alternate", "Im Wechsel (nach jeder Seite)"),
                ("auto", "Nach Verbrauch"), ("pin", "Fest (Uhr bleibt auf dieser Seite)")],
               "Nach Verbrauch: normal, ab der ersten Schwelle im Wechsel, ab der zweiten fest. Außer bei „Normal“ steht "
-              "der Verbrauch auch dauerhaft rechts im Desktop-Widget. Spiel und Abwesenheit gehen immer vor"),
+              "der Verbrauch auch dauerhaft rechts im Desktop-Widget. Musik, Spiel und Abwesenheit gehen vor – während Musik "
+              "blendet die Uhr Claude alle 2 Minuten kurz ein, ist die Seite gerade fest, im Wechsel mit der Musik"),
             I("claude_usage", "auto_alt_pct", "Nach Verbrauch: im Wechsel ab", 10, 100, 5, "%"),
             I("claude_usage", "auto_pin_pct", "Nach Verbrauch: fest ab", 10, 100, 5, "%"),
             I("claude_usage", "seconds", "Anzeigedauer in der Rotation", 5, 60, 1, "s"),
