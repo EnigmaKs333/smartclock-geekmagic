@@ -1692,6 +1692,8 @@ def draw_game_compact(img, d, S, x3, right, g):
 def _battery(d, S, x0, y0, x1, y1, pct, col, cells=10):
     """Akku-Balken mit Zellen, gefuellt nach Verbrauch."""
     nub = S(4)
+    if x1 - nub - x0 < S(30):           # beim Start ist das Fenster kurz zu schmal
+        return
     d.rounded_rectangle([x0, y0, x1 - nub, y1], radius=S(3), outline=(150, 150, 158), width=max(1, S(1.5)))
     d.rectangle([x1 - nub + 1, y0 + (y1 - y0) // 3, x1, y1 - (y1 - y0) // 3], fill=(150, 150, 158))
     ix0, iy0, ix1, iy1 = x0 + S(3.5), y0 + S(3.5), x1 - nub - S(3.5), y1 - S(3.5)
