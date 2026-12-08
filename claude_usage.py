@@ -115,15 +115,22 @@ def fmt_age(seconds):
     return f"vor {s // 86400} Tagen"
 
 
+LEVELS = ((20, (80, 200, 110)), (40, (170, 210, 70)), (60, (240, 200, 50)), (80, (245, 140, 45)), (101, (235, 70, 60)))
+
+
 def level_color(pct):
-    """Ampel nach Verbrauch: gruen unter 50 %, gelb bis 80 %, dann rot."""
+    """Farbe nach Verbrauch in 20-%-Stufen: gruen, gelbgruen, gelb, orange, rot."""
     if pct is None:
         return (120, 120, 130)
-    if pct < 50:
-        return (80, 200, 110)
-    if pct < 80:
-        return (240, 200, 50)
-    return (235, 70, 60)
+    for limit, col in LEVELS:
+        if pct < limit:
+            return col
+    return LEVELS[-1][1]
+
+
+def cell_color(i, cells):
+    """Farbe einer Akku-Zelle nach ihrer Lage (Zelle 1 gruen ... letzte rot) - der Balken zeigt so alle Stufen."""
+    return level_color((i + 0.5) * 100.0 / cells)
 
 
 # ---------------------------------------------------------------- Verlauf und Tempo (aus den offiziellen Prozentwerten)

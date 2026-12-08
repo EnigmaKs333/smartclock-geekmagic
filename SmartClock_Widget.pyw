@@ -1698,6 +1698,7 @@ def _battery(d, S, x0, y0, x1, y1, pct, col, cells=10):
     full = (pct or 0) / 100.0 * cells
     for i in range(cells):
         cx0, cx1 = int(ix0 + i * (cw + gap)), int(ix0 + i * (cw + gap) + cw)
+        col = claude_usage.cell_color(i, cells) if claude_usage else col     # Stufen gruen -> rot
         if i + 1 <= full:
             d.rectangle([cx0, iy0, cx1, iy1], fill=col)
         elif i < full:

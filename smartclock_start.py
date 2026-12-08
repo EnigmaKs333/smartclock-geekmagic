@@ -5572,6 +5572,7 @@ def _usage_battery(draw, x0, y0, x1, y1, pct, color, cells=10):
     for i in range(cells):
         cx0 = int(round(ix0 + i * (cw + gap)))
         cx1 = int(round(ix0 + i * (cw + gap) + cw))
+        color = claude_usage.cell_color(i, cells)       # Stufen gruen -> rot
         if i + 1 <= full:
             draw.rectangle([cx0, iy0, cx1, iy1], fill=color)
         elif i < full:                                   # angebrochene Zelle anteilig
@@ -5616,38 +5617,38 @@ def build_claude_usage_image(rt, usage=None, now=None, tokens=None):
             tokens = claude_usage.token_summary(usage, now)
         except Exception:
             tokens = {}
-    for key, y in (("five_hour", 54), ("seven_day", 120)):
+    for key, y in (("five_hour", 50), ("seven_day", 108)):
         w = usage.get(key)
         pct = w["pct"] if w else None
         col = claude_usage.level_color(pct)
         draw.text((14, y), tr(_CU_LABELS[key]), font=_font(13), fill=dim)
         draw.text((226, y - 4), f"{pct:.0f}%" if pct is not None else "–", font=_font(22, bold=True), fill=col, anchor="ra")
-        _usage_battery(draw, 14, y + 20, 226, y + 44, pct, col)
+        _usage_battery(draw, 14, y + 18, 226, y + 40, pct, col)
         detail = _usage_detail(key, usage, tokens, now)
         if detail:
-            draw.text((14, y + 48), detail, font=_fit_font(draw, detail, 212, 11, 9, bold=False), fill=dim)
+            draw.text((14, y + 43), detail, font=_fit_font(draw, detail, 212, 11, 9, bold=False), fill=dim)
         # Ampelfarben behalten, auch im Gold-Theme (Prozentzahl + Akku)
-        img.info.setdefault("protect", []).append((150, y - 6, 228, y + 19, "meter"))
-        img.info["protect"].append((14, y + 20, 228, y + 45, "meter"))
-    draw.line([(14, 186), (226, 186)], fill=(48, 44, 36), width=1)
+        img.info.setdefault("protect", []).append((150, y - 6, 228, y + 17, "meter"))
+        img.info["protect"].append((14, y + 18, 228, y + 41, "meter"))
+    draw.line([(14, 166), (226, 166)], fill=(48, 44, 36), width=1)
     s = usage.get("five_hour")
     if s and s.get("resets_at"):
         main = tr("Reset in") + " " + claude_usage.fmt_left(s["resets_at"] - now)
     else:
         main = tr("Session frei")
-    draw.text((120, 191), main, font=_fit_font(draw, main, 212, 20, 12), fill=soft, anchor="ma")
+    draw.text((120, 170), main, font=_fit_font(draw, main, 212, 18, 12), fill=soft, anchor="ma")
     p = claude_usage.pace(usage, "five_hour", now)
     if p:
         if p[0] == "ok":
             txt, col = tr("Tempo reicht bis zum Reset"), (80, 200, 110)
         else:
             txt, col = tr("Tempo: leer in") + " ~" + claude_usage.fmt_left(p[1]), (235, 70, 60)
-        draw.text((120, 218), txt, font=_fit_font(draw, txt, 212, 11, 9, bold=False), fill=col, anchor="ma")
-        img.info.setdefault("protect", []).append((14, 216, 226, 230, "meter"))
+        draw.text((120, 194), txt, font=_fit_font(draw, txt, 212, 11, 9, bold=False), fill=col, anchor="ma")
+        img.info.setdefault("protect", []).append((14, 192, 226, 207, "meter"))
     st =claude_usage.ping_stats() if (rt.get("claude_usage") or {}).get("ping_minutes") else None
     if st and st.get("count"):           # Verbrauch der Auto-Abfragen selbst
         txt = tr("Abfragen heute") + f": {st['count']}× · {claude_usage.fmt_tokens(st.get('tokens'))} Tokens"
-        draw.text((120, 230), txt, font=_fit_font(draw, txt, 212, 9, 8, bold=False), fill=dim, anchor="ma")
+        draw.text((120, 209), txt, font=_fit_font(draw, txt, 212, 10, 8, bold=False), fill=dim, anchor="ma")
     return img
 
 
