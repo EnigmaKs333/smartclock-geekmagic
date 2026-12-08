@@ -19,7 +19,7 @@ extern "C" {
 #include <user_interface.h>   // wifi_set_country
 }
 
-#define FW_VERSION   "1.4.0"
+#define FW_VERSION   "1.5.0"
 #define HOSTNAME     "smartclock"
 #define BL_PIN       5
 #define STREAM_PORT  7777
@@ -35,6 +35,12 @@ extern "C" {
 #define WX_RETRY_MS     120000UL       // nach Fehler: in 2 min erneut
 #define WX_MAX_AGE_MS   10800000UL     // aelter als 3 h -> nicht mehr zeigen
 #define SETUP_FLAG      0x57494649UL   // "WIFI" im RTC-Speicher: nach Neustart direkt Einrichtung zeigen
+#define AUTH_USER       "admin"        // Benutzername fuer Einstellungsseite und Update (Passwort frei waehlbar)
+#define SEC_ADDR        32             // Passwort-Block im EEPROM, hinter den Einstellungen (alte Bytes bleiben unberuehrt)
+#define PASS_MIN        8              // WPA2 verlangt mindestens 8 Zeichen
+#define PASS_MAX        32
+#define RESET_POWERS    3              // so oft kurz hintereinander Strom an -> Passwort weg (Notausgang)
+#define RESET_WINDOW_MS 10000UL        // ... jeweils innerhalb dieser Zeit nach dem Einschalten
 
 enum PacketType : uint8_t { PKT_RECT = 1, PKT_BRIGHTNESS = 2, PKT_PING = 3, PKT_SETTINGS = 4, PKT_FILL = 5 };
 enum Encoding   : uint8_t { ENC_RAW = 0, ENC_RLE = 1, ENC_JPEG = 2 };
@@ -57,6 +63,17 @@ struct Settings {
   float    lat, lon;     // Ort fuer das Wetter ohne PC (vom PC-Programm, gerundet); 0/0 = aus
 };
 static const uint32_t CFG_MAGIC = 0x53435331;
+
+// Passwort + Datenschutz-Schalter, eigener Block (ab 1.5.0). Leeres Passwort = alles offen wie bis 1.4.0.
+struct Secure {
+  uint32_t magic;
+  char     pass[PASS_MAX + 1];
+  uint8_t  hideSsid;     // 1 = WLAN-Name/BSSID nicht in /status
+  uint8_t  powerCount;   // Notausgang: Zahl der schnellen Einschaltvorgaenge
+};
+static const uint32_t SEC_MAGIC = 0x53435032;
+Secure sec;
+bool hasPass() { return sec.pass[0] != 0; }
 
 TFT_eSPI tft;
 ESP8266WebServer http(80);
@@ -135,8 +152,33 @@ void saveSettings() {
   EEPROM.commit();
 }
 
+void saveSecure() {
+  EEPROM.put(SEC_ADDR, sec);
+  EEPROM.commit();
+}
+
+bool validPass(const String& p) {          // nur einfache Zeichen: kein Escaping in QR-Code und URL noetig
+  if (p.length() < PASS_MIN || p.length() > PASS_MAX) return false;
+  for (size_t i = 0; i < p.length(); i++) {
+    unsigned char c = p[i];
+    if (!isalnum(c) && !(c && strchr("-_.!?#+*@", c))) return false;
+  }
+  return true;
+}
+
+void loadSecure() {
+  EEPROM.get(SEC_ADDR, sec);
+  if (sec.magic != SEC_MAGIC) {            // erster Start mit 1.5.0: ohne Passwort, wie bisher
+    memset(&sec, 0, sizeof(sec));
+    sec.magic = SEC_MAGIC;
+    saveSecure();
+  }
+  sec.pass[PASS_MAX] = 0;
+  if (hasPass() && !validPass(String(sec.pass))) { sec.pass[0] = 0; saveSecure(); }
+}
+
 void loadSettings() {
-  EEPROM.begin(64);
+  EEPROM.begin(128);
   EEPROM.get(0, cfg);
   if (cfg.magic != CFG_MAGIC || cfg.rotation > 3 || cfg.brightness > 100) {
     cfg = {CFG_MAGIC, 70, 1, 0, 1, 90, 0, 0, 0.0f, 0.0f};
@@ -180,10 +222,16 @@ void showMessage(const String& l1, const String& l2 = "", const String& l3 = "",
 }
 
 // QR-Code mit weissem Rand (Ruhezone) zeichnen; x/y = linke obere Ecke, scale = Pixel pro Modul
+uint8_t qrVersion(const String& text) {     // kleinste Version (ECC_LOW, Bytes): 3 = 53, 4 = 78, 5 = 106 Zeichen
+  return text.length() <= 53 ? 3 : text.length() <= 78 ? 4 : 5;
+}
+int qrSize(const String& text, int scale) { return (17 + 4 * qrVersion(text)) * scale + 4 * scale; }
+
 int drawQR(const String& text, int x, int y, int scale) {
   QRCode qr;
-  uint8_t buf[qrcode_getBufferSize(3)];
-  if (qrcode_initText(&qr, buf, 3, ECC_LOW, text.c_str()) != 0) return 0;
+  uint8_t ver = qrVersion(text);
+  uint8_t buf[qrcode_getBufferSize(5)];
+  if (qrcode_initText(&qr, buf, ver, ECC_LOW, text.c_str()) != 0) return 0;
   int quiet = 2 * scale, size = qr.size * scale + 2 * quiet;
   tft.fillRect(x, y, size, size, TFT_WHITE);
   for (uint8_t my = 0; my < qr.size; my++)
@@ -511,7 +559,7 @@ h2{font-size:13px;letter-spacing:.08em;color:#d4a94a;margin:0 0 10px}.row{displa
 .row:last-child{border:0}.k{color:#8d8572}.ok{color:#6fd18a}.warn{color:#f0b550}.bad{color:#ef6b5a}
 button{background:#2a2416;color:#e8e2d4;border:1px solid #5a4b2c;border-radius:8px;padding:8px 12px;margin:4px 4px 0 0;font:inherit;cursor:pointer}
 button.on{background:#d4a94a;color:#111;border-color:#d4a94a}button.danger{border-color:#8a3a30;color:#ef6b5a}
-input[type=range]{width:100%;accent-color:#d4a94a}summary{cursor:pointer}input[type=number]{width:80px;background:#0d0c0a;color:#e8e2d4;border:1px solid #5a4b2c;border-radius:6px;padding:6px}
+input[type=range]{width:100%;accent-color:#d4a94a}summary{cursor:pointer}input[type=number],input[type=password]{width:80px;background:#0d0c0a;color:#e8e2d4;border:1px solid #5a4b2c;border-radius:6px;padding:6px}input[type=password]{width:46%;margin:6px 2% 0 0;box-sizing:border-box}
 .hint{color:#8d8572;font-size:13px;margin-top:6px}pre{background:#0d0c0a;padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:12px;white-space:pre-wrap}
 a{color:#d4a94a}.lang{float:right}</style></head><body><main>
 <div class="lang"><button data-l="de" onclick="cmd('/config?lang=de')">DE</button><button data-l="en" onclick="cmd('/config?lang=en')">EN</button></div>
@@ -537,6 +585,14 @@ a{color:#d4a94a}.lang{float:right}</style></head><body><main>
 <div class="hint" data-en="Black shows as white → toggle colour inversion. Display stays dark → toggle backlight.">Schwarz erscheint weiß → Farbumkehr umschalten. Display bleibt dunkel → Hintergrundlicht umschalten.</div></details>
 <div style="margin-top:10px"><span class="k" data-en="Show own clock when the PC is silent for">Eigene Uhr, wenn der PC so lange still ist</span><br>
 <input type="number" id="fb" min="5" max="3600"> <span data-en="seconds">Sekunden</span> <button onclick="cmd('/config?fallback='+fb.value)" data-en="Save">Speichern</button></div></section>
+<section><h2 data-en="SECURITY">SICHERHEIT</h2>
+<div class="row"><span class="k" data-en="Password">Passwort</span><span id="auth">…</span></div>
+<input type="password" id="pw1" maxlength="32" autocomplete="new-password" data-ph="Neues Passwort|New password">
+<input type="password" id="pw2" maxlength="32" autocomplete="new-password" data-ph="Wiederholen|Repeat">
+<button onclick="setPw()" data-en="Save password">Passwort speichern</button><button id="pwoff" class="danger" onclick="clearPw()" data-en="Remove password">Passwort entfernen</button>
+<div class="hint" data-en="Protects this page, the firmware update and the setup hotspot (WPA2). User name: admin. 8–32 characters: A–Z a–z 0–9 - _ . ! ? # + * @. Forgotten? Plug the clock in 3 times within 10 seconds each – the password is removed.">Schützt diese Seite, das Firmware-Update und den Einrichtungs-Hotspot (WPA2). Benutzername: admin. 8–32 Zeichen: A–Z a–z 0–9 - _ . ! ? # + * @. Vergessen? Die Uhr 3-mal hintereinander einstecken, jeweils innerhalb von 10 Sekunden – dann ist das Passwort weg.</div>
+<div class="hint warn" data-en="Note: the PC app does not send the password yet. With a password it can no longer change language and location on the clock (the picture keeps working).">Hinweis: Das PC-Programm sendet das Passwort noch nicht. Mit Passwort kann es Sprache und Ort der Uhr nicht mehr ändern (das Bild läuft weiter).</div>
+<div style="margin-top:10px"><button id="hs" onclick="cmd('/security?hide_ssid='+(st.hide_ssid?0:1))">…</button></div></section>
 <section><h2 data-en="LOG">PROTOKOLL</h2><pre id="log">…</pre><button onclick="loadLog()" data-en="Refresh">Aktualisieren</button></section>
 <section><h2 data-en="MAINTENANCE">WARTUNG</h2>
 <button onclick="ask(T('Uhr neu starten?','Restart the clock?'),'/reboot')" data-en="Restart">Neu starten</button>
@@ -547,7 +603,8 @@ a{color:#d4a94a}.lang{float:right}</style></head><body><main>
 </main><script>
 let st={},EN=false;const $=i=>document.getElementById(i);const T=(de,en)=>EN?en:de;
 function lang(){document.documentElement.lang=EN?'en':'de';document.querySelectorAll('[data-en]').forEach(e=>{if(e.dataset.de===undefined)e.dataset.de=e.innerHTML;e.innerHTML=EN?e.dataset.en:e.dataset.de});
-document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===(EN?'en':'de')))}
+document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===(EN?'en':'de')));
+document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=e.dataset.ph.split('|')[EN?1:0])}
 function dur(s){let d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+T(' T ',' d '):'')+h+' h '+m+' min'}
 async function load(){try{st=await (await fetch('/status')).json()}catch(e){$('pc').innerHTML='<span class=bad>'+T('Uhr antwortet nicht','Clock not responding')+'</span>';return}
 if(EN!==(st.lang==='en')){EN=st.lang==='en';lang();loadLog()}
@@ -559,7 +616,14 @@ $('wx').innerHTML=st.wx_on?('<span class=ok>'+T('an','on')+'</span>'+(st.wx_temp
 if(document.activeElement!==$('brt')){$('brt').value=st.brightness;$('brv').textContent=st.brightness+' %'}
 document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r===st.rotation));
 $('inv').textContent=T('Farbumkehr: ','Colour inversion: ')+(st.invert?T('an','on'):T('aus','off'));$('bl').textContent=T('Hintergrundlicht: ','Backlight: ')+(st.bl_active_low?'LOW':'HIGH');
-if(document.activeElement!==$('fb'))$('fb').value=st.fallback_s}
+if(document.activeElement!==$('fb'))$('fb').value=st.fallback_s;
+$('auth').innerHTML=st.auth?'<span class=ok>'+T('aktiv','active')+'</span>':'<span class=warn>'+T('keins – jeder im WLAN kann ändern','none – anyone on the Wi-Fi can change settings')+'</span>';$('pwoff').style.display=st.auth?'':'none';
+$('hs').textContent=T('WLAN-Name im Status: ','Wi-Fi name in status: ')+(st.hide_ssid?T('ausgeblendet','hidden'):T('sichtbar','visible'))}
+async function sec(body){const r=await fetch('/security',{method:'POST',body:new URLSearchParams(body)});if(!r.ok){alert(await r.text());return false}return true}
+async function setPw(){const a=$('pw1').value;if(a!==$('pw2').value){alert(T('Die Passwörter sind verschieden.','Passwords do not match.'));return}
+if(!/^[A-Za-z0-9_.!?#+*@-]{8,32}$/.test(a)){alert(T('8–32 Zeichen, nur A–Z a–z 0–9 - _ . ! ? # + * @','8–32 characters, only A–Z a–z 0–9 - _ . ! ? # + * @'));return}
+if(await sec({pass:a})){alert(T('Gespeichert. Der Browser fragt gleich nach Benutzer (admin) und Passwort.','Saved. Your browser will now ask for user (admin) and password.'));location.reload()}}
+async function clearPw(){if(confirm(T('Passwort entfernen? Danach ist die Uhr wieder offen.','Remove the password? The clock will be open again.'))&&await sec({pass:''}))load()}
 async function loadLog(){$('log').textContent=await (await fetch('/log')).text()||T('(leer)','(empty)')}
 async function cmd(u){await fetch(u);load()}
 async function ask(t,u){if(confirm(t)){await fetch(u).catch(()=>{});$('pc').textContent=T('startet neu …','restarting …')}}
@@ -576,8 +640,9 @@ String statusJson() {
   s += "\"wx_temp\":" + (wx.ok ? String(wx.t, 1) : String("null")) + ",";
   s += "\"wx_age_s\":" + (wx.ok ? String((millis() - wx.at) / 1000) : String("null")) + ",";
   s += "\"ip\":\"" + WiFi.localIP().toString() + "\",";
-  s += "\"ssid\":\"" + WiFi.SSID() + "\",";
-  s += "\"bssid\":\"" + WiFi.BSSIDstr() + "\",";
+  s += "\"ssid\":\"" + (sec.hideSsid ? String("") : WiFi.SSID()) + "\",";
+  s += "\"bssid\":\"" + (sec.hideSsid ? String("") : WiFi.BSSIDstr()) + "\",";
+  s += "\"auth\":" + String(hasPass() ? "true" : "false") + ",\"hide_ssid\":" + String(sec.hideSsid ? "true" : "false") + ",";
   s += "\"channel\":" + String(WiFi.channel()) + ",";
   s += "\"rssi\":" + String(WiFi.RSSI()) + ",";
   s += "\"disconnects\":" + String(disconnects) + ",";
@@ -594,8 +659,15 @@ String statusJson() {
   return s;
 }
 
+// true = darf; sonst wurde schon die Passwortabfrage (401) geschickt. Ohne Passwort ist alles offen.
+bool authed() {
+  if (!hasPass() || http.authenticate(AUTH_USER, sec.pass)) return true;
+  http.requestAuthentication();
+  return false;
+}
+
 void setupHttp() {
-  http.on("/", []() { http.send_P(200, "text/html; charset=utf-8", SETTINGS_PAGE); });
+  http.on("/", []() { if (!authed()) return; http.send_P(200, "text/html; charset=utf-8", SETTINGS_PAGE); });
   http.on("/status", []() { http.send(200, "application/json", statusJson()); });
   // Kompatibel zum bisherigen Skript: /set?brt=NN (andere Parameter werden ignoriert)
   http.on("/set", []() {
@@ -607,6 +679,7 @@ void setupHttp() {
     http.send(200, "text/plain", "OK");
   });
   http.on("/config", []() {
+    if (!authed()) return;
     bool changed = false;
     if (http.hasArg("invert"))   { cfg.invert = http.arg("invert").toInt() ? 1 : 0; changed = true; }
     if (http.hasArg("rotation")) { cfg.rotation = constrain(http.arg("rotation").toInt(), 0, 3); changed = true; }
@@ -621,12 +694,17 @@ void setupHttp() {
       saveSettings();
       applyDisplaySettings();
       setBacklight(cfg.brightness);
-      fallbackActive = true;
-      drawFallbackClock(true);
+      if (client && client.connected()) {
+        needsFull = true;                  // PC streamt: nur neues Vollbild anfordern (Ping meldet 'F'), nicht umschalten
+      } else {
+        fallbackActive = true;
+        drawFallbackClock(true);
+      }
     }
     http.send(200, "application/json", statusJson());
   });
   http.on("/log", []() {
+    if (!authed()) return;
     String out;
     for (uint8_t i = 0; i < logCount; i++) {
       out += logLines[(logHead + LOG_LINES - logCount + i) % LOG_LINES];
@@ -635,6 +713,7 @@ void setupHttp() {
     http.send(200, "text/plain; charset=utf-8", out);
   });
   http.on("/wifisetup", []() {          // Einrichtung oeffnen, ohne das gespeicherte WLAN zu loeschen
+    if (!authed()) return;
     uint32_t flag = SETUP_FLAG;
     ESP.rtcUserMemoryWrite(0, &flag, sizeof(flag));
     http.send(200, "text/plain", L("Einrichtung startet", "Starting setup"));
@@ -643,6 +722,8 @@ void setupHttp() {
     ESP.restart();
   });
   http.on("/wififorget", []() {         // WLAN-Name + Passwort loeschen (Weitergeben/Verkaufen)
+    if (!authed()) return;
+    sec.pass[0] = 0; sec.hideSsid = 0; saveSecure();   // beim Weitergeben auch das Geraete-Passwort entfernen
     http.send(200, "text/plain", L("WLAN-Daten werden geloescht", "Erasing Wi-Fi credentials"));
     logLine(L("WLAN-Daten geloescht", "Wi-Fi credentials erased"));
     delay(300);
@@ -652,8 +733,28 @@ void setupHttp() {
     delay(300);
     ESP.restart();
   });
-  http.on("/reboot", []() { http.send(200, "text/plain", L("Neustart", "Restarting")); delay(300); ESP.restart(); });
-  updater.setup(&http, "/update");
+  http.on("/reboot", []() { if (!authed()) return; http.send(200, "text/plain", L("Neustart", "Restarting")); delay(300); ESP.restart(); });
+  // Passwort setzen/aendern/entfernen (pass leer = entfernen) und SSID ausblenden; per POST von der Einstellungsseite
+  http.on("/security", []() {
+    if (!authed()) return;
+    if (http.hasArg("hide_ssid")) { sec.hideSsid = http.arg("hide_ssid").toInt() ? 1 : 0; saveSecure(); }
+    if (http.hasArg("pass")) {
+      String p = http.arg("pass");
+      if (p.length() && !validPass(p)) {
+        http.send(400, "text/plain; charset=utf-8",
+                  L("Passwort: 8 bis 32 Zeichen, nur A-Z a-z 0-9 - _ . ! ? # + * @",
+                    "Password: 8 to 32 characters, only A-Z a-z 0-9 - _ . ! ? # + * @"));
+        return;
+      }
+      memset(sec.pass, 0, sizeof(sec.pass));
+      strncpy(sec.pass, p.c_str(), PASS_MAX);
+      saveSecure();
+      updater.updateCredentials(hasPass() ? AUTH_USER : "", sec.pass);
+      logLine(hasPass() ? L("Passwort gesetzt", "Password set") : L("Passwort entfernt", "Password removed"));
+    }
+    http.send(200, "application/json", statusJson());
+  });
+  updater.setup(&http, "/update", hasPass() ? AUTH_USER : "", sec.pass);   // leer = ohne Passwort
   http.begin();
 }
 
@@ -712,7 +813,10 @@ void showPortal() {
   String ssid = WiFi.SSID();
   tft.fillScreen(TFT_BLACK);
   drawCentered(L("WLAN einrichten", "Wi-Fi setup"), 14, 2, TFT_ORANGE);
-  drawQR("WIFI:T:nopass;S:SmartClock-Setup;;", 120 - 66, 28, 4);   // 29 Module * 4 + Rand = 132 px
+  String qr = "WIFI:T:nopass;S:SmartClock-Setup;;";
+  if (hasPass()) { qr = "WIFI:T:WPA;S:SmartClock-Setup;P:"; qr += sec.pass; qr += ";;"; }
+  int scale = qrVersion(qr) == 3 ? 4 : 3;                          // 132 px bzw. hoechstens 123 px
+  drawQR(qr, 120 - qrSize(qr, scale) / 2, 28, scale);
   drawCentered(L("1. QR scannen oder mit WLAN", "1. Scan QR or join Wi-Fi"), 172, 2, TFT_WHITE);
   drawCentered("SmartClock-Setup", 190, 2, TFT_WHITE);
   drawCentered(L("2. Seite oeffnet sich (192.168.4.1)", "2. Page opens (192.168.4.1)"), 208, 1, TFT_LIGHTGREY);
@@ -734,10 +838,11 @@ void startPortal() {
   wm.setConfigPortalBlocking(false);
   wm.setConfigPortalTimeout(0);        // offen lassen - wir schliessen selbst, sobald das WLAN da ist
   wm.setConnectTimeout(20);
-  wm.startConfigPortal("SmartClock-Setup");
+  wm.startConfigPortal("SmartClock-Setup", hasPass() ? sec.pass : NULL);   // mit Passwort: WPA2, sonst offen
   portalUp = true;
   portalSinceMs = lastTryMs = millis();
-  logLine(L("Hotspot SmartClock-Setup offen", "Hotspot SmartClock-Setup open"));
+  logLine(hasPass() ? L("Hotspot SmartClock-Setup offen (mit Passwort)", "Hotspot SmartClock-Setup open (with password)")
+                    : L("Hotspot SmartClock-Setup offen", "Hotspot SmartClock-Setup open"));
   showPortal();
 }
 
@@ -787,6 +892,18 @@ void setup() {
   analogWriteRange(100);
   analogWriteFreq(5000);
   loadSettings();
+  loadSecure();
+  bool passReset = false;
+  // Nur echtes Einschalten zaehlt (kein Neustart per Software, Watchdog oder Absturz)
+  uint32_t rr = ESP.getResetInfoPtr()->reason;
+  bool powerOn = rr == REASON_DEFAULT_RST || rr == REASON_EXT_SYS_RST;
+  if (powerOn && sec.powerCount < 255) { sec.powerCount++; saveSecure(); }   // wird nach RESET_WINDOW_MS im loop() zurueckgesetzt
+  else if (!powerOn && sec.powerCount) { sec.powerCount = 0; saveSecure(); }
+  if (sec.powerCount >= RESET_POWERS) {
+    passReset = hasPass();
+    sec.pass[0] = 0; sec.hideSsid = 0; sec.powerCount = 0;
+    saveSecure();
+  }
 
   tft.init();
   tft.setSwapBytes(false);
@@ -795,6 +912,11 @@ void setup() {
   setBacklight(cfg.brightness);
   showMessage("SmartClock", "Firmware " FW_VERSION, L("Verbinde mit WLAN ...", "Connecting to Wi-Fi ..."));
   logLine(String(L("Start, Firmware " FW_VERSION ", Grund: ", "Start, firmware " FW_VERSION ", reason: ")) + ESP.getResetReason());
+  if (passReset) {
+    logLine(L("Passwort per Notausgang entfernt", "Password removed via power-cycle reset"));
+    showMessage(L("Passwort entfernt", "Password removed"), L("Uhr ist wieder offen", "Clock is open again"));
+    delay(3000);
+  }
 
   TJpgDec.setJpgScale(1);
   TJpgDec.setCallback(jpegOutput);
@@ -828,6 +950,7 @@ void setup() {
 }
 
 void loop() {
+  if (sec.powerCount && millis() > RESET_WINDOW_MS) { sec.powerCount = 0; saveSecure(); }   // normaler Start: Zaehler zuruecksetzen
   serviceWifi();
   if (servicesUp && !portalUp) {
     http.handleClient();
