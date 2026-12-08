@@ -854,8 +854,8 @@ def rotation_pages(st, cfg, astro_due=True, astro_pick=0):
         "hints": bool(data_hints(st)),
     }
     pages = [p for p in cfg.get("rotate_pages", DEFAULTS["rotate_pages"]) if have.get(p)]
-    if claude_pinned():
-        pages = [p for p in pages if p != "claude_usage"]     # steht schon dauerhaft rechts
+    if claude_pinned() and not busy_with(st):
+        pages = [p for p in pages if p != "claude_usage"]     # steht schon dauerhaft rechts (ausser bei Musik/Spiel)
     # Himmelsseiten nicht staendig: hoechstens alle astro_every_minutes eine davon, reihum
     astro = [p for p in pages if p in ASTRO_PAGES]
     keep = astro[astro_pick % len(astro)] if (astro and astro_due) else None
@@ -934,12 +934,12 @@ def render_content(W, H, st, extras=None):
         draw_dots(mid_right)
     d.line([div2, S(28), div2, H - S(28)], fill=(48, 44, 36), width=max(1, S(1.2)))
     # rechts
-    if claude_pinned():
-        draw_r_claude(img, d, S, x3, right, w or {})
-    elif busy == "game":
+    if busy == "game":                  # Spiel und Musik gehen vor, Claude rotiert dann in der Mitte mit
         draw_game_compact(img, d, S, x3, right, game)
     elif busy:
         draw_music(img, d, S, x3, right, st, st.get("track"))
+    elif claude_pinned():
+        draw_r_claude(img, d, S, x3, right, w or {})
     else:
         draw_r_solar(img, d, S, x3, right, w or {})
 
@@ -1790,7 +1790,7 @@ def draw_music(img, d, S, x3, right, st, tr):
         y += S(21)
     d.text((tx, y + S(2)), fit(d, tr.get("artist"), font(S(14), False), tw), font=font(S(14), False), fill=GREY)
     dur = tr.get("duration") or 0
-    if dur:
+    if dur and right - x3 > S(20):      # beim Start ist das Fenster kurz zu schmal
         pos = (tr.get("position") or 0) + max(0, time.time() - (tr.get("pos_at") or time.time()))
         pos = min(pos, dur)
         yb = S(150)
