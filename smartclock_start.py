@@ -416,6 +416,7 @@ DEFAULT_CONFIG = {
         "pin": False,                       # Uhr bleibt dauerhaft auf der Claude-Verbrauchsseite (Spiel/Abwesenheit gehen vor)
         "seconds": 15,                      # Anzeigedauer in der normalen Rotation
         "max_age_hours": 24,                # aeltere Werte in der Rotation nicht mehr zeigen
+        "ping_minutes": 0,                  # Auto-Abfrage an Claude Code alle n Minuten (0 = aus), ca. 1.000 Tokens je Abfrage
     },
     "pages": {
         "order": ["weather_alerts", "music", "weather_now", "claude_usage", "messages", "claude", "weather_today", "weather_tomorrow", "deals", "pollen", "moon"],
@@ -5639,6 +5640,10 @@ def build_claude_usage_image(rt, usage=None, now=None, tokens=None):
         else:
             txt, col = tr("Tempo: leer in") + " ~" + claude_usage.fmt_left(p[1]), (235, 70, 60)
         draw.text((120, 218), txt, font=_fit_font(draw, txt, 212, 11, 9, bold=False), fill=col, anchor="ma")
+    st = claude_usage.ping_stats() if (rt.get("claude_usage") or {}).get("ping_minutes") else None
+    if st and st.get("count"):           # Verbrauch der Auto-Abfragen selbst
+        txt = tr("Abfragen heute") + f": {st['count']}× · {claude_usage.fmt_tokens(st.get('tokens'))} Tokens"
+        draw.text((120, 230), txt, font=_fit_font(draw, txt, 212, 9, 8, bold=False), fill=dim, anchor="ma")
     return img
 
 
@@ -5828,6 +5833,8 @@ def main():
         debug_log(f"Gaming-Modulcheck Fehler: {e}")
     recover_gaming_checkpoint()
     start_power_watcher()
+    if claude_usage and not getattr(sys, "frozen", False):
+        claude_usage.start_ping_thread(lambda: (load_config().get("claude_usage") or {}).get("ping_minutes", 0), debug_log)
     try:
         _code_mtime = os.path.getmtime(os.path.abspath(__file__))
     except Exception:

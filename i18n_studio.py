@@ -306,6 +306,9 @@ STUDIO_EN = {
     "Dauer-Modus, auch rechts im Desktop-Widget. Spiel und Abwesenheit gehen weiterhin vor": "Permanent mode, also on the right of the desktop widget. Gaming and away mode still take priority",
     "Anzeigedauer in der Rotation": "Display time in rotation", "In der Rotation nur Werte jünger als": "In rotation only values newer than",
     "Mit Claude Code verbinden": "Connect to Claude Code", "Trennen": "Disconnect",
+    "Auto-Abfrage alle": "Auto query every", "Jetzt abfragen": "Query now", "Frage Claude Code ab …": "Asking Claude Code …",
+    "0 = aus. Hält die Werte frisch, auch wenn du Claude nur am Handy oder im Browser nutzt: eine Mini-Anfrage an Claude Code (kleinstes Modell, ohne Projektdateien), ca. 1.000 Tokens je Abfrage. Fällt aus, wenn Claude Code gerade ohnehin frische Werte geliefert hat. Einmalig nötig: claude_anmelden.bat":
+        "0 = off. Keeps the values fresh even if you only use Claude on your phone or in the browser: a tiny request to Claude Code (smallest model, no project files), about 1,000 tokens per query. Skipped when Claude Code just delivered fresh values anyway. Needed once: claude_anmelden.bat",
     "In Claude Code eingetragen:": "Set up in Claude Code:", "ja": "yes", "nein": "no", "Session (5 h)": "Session (5 h)", "Stand:": "Updated:",
     "Noch keine Werte. Claude Code öffnen und eine Nachricht schicken.": "No values yet. Open Claude Code and send a message.",
     "Nur in der Skript-Fassung verfügbar.": "Only available in the script version.",

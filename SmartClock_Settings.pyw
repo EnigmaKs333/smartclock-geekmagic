@@ -1551,6 +1551,10 @@ class SmartClockStudio(ctk.CTk):
               "Dauer-Modus, auch rechts im Desktop-Widget. Spiel und Abwesenheit gehen weiterhin vor"),
             I("claude_usage", "seconds", "Anzeigedauer in der Rotation", 5, 60, 1, "s"),
             I("claude_usage", "max_age_hours", "In der Rotation nur Werte jünger als", 1, 168, 1, "h"),
+            I("claude_usage", "ping_minutes", "Auto-Abfrage alle", 0, 120, 5, "min",
+              "0 = aus. Hält die Werte frisch, auch wenn du Claude nur am Handy oder im Browser nutzt: "
+              "eine Mini-Anfrage an Claude Code (kleinstes Modell, ohne Projektdateien), ca. 1.000 Tokens je Abfrage. "
+              "Fällt aus, wenn Claude Code gerade ohnehin frische Werte geliefert hat. Einmalig nötig: claude_anmelden.bat"),
         ])
         row = ctk.CTkFrame(body, fg_color="transparent")
         row.grid(sticky="w", pady=(8, 0))
@@ -1572,7 +1576,21 @@ class SmartClockStudio(ctk.CTk):
                 info.configure(text=f"Fehler: {e}")
         self._button(row, "Mit Claude Code verbinden", lambda: run("install"), width=210).pack(side="left", padx=(0, 8))
         self._button(row, "Trennen", lambda: run("uninstall"), secondary=True).pack(side="left", padx=(0, 8))
-        self._button(row, "Aktualisieren", show, secondary=True).pack(side="left")
+        self._button(row, "Aktualisieren", show, secondary=True).pack(side="left", padx=(0, 8))
+
+        def ping_now():
+            import threading
+            info.configure(text="Frage Claude Code ab …")
+
+            def work():
+                try:
+                    import claude_usage
+                    msg = claude_usage.ping()[1]
+                except Exception as e:
+                    msg = f"Fehler: {e}"
+                self.after(0, lambda: show(msg))
+            threading.Thread(target=work, daemon=True).start()
+        self._button(row, "Jetzt abfragen", ping_now, secondary=True).pack(side="left")
         show()
 
     def render_order(self):

@@ -8,6 +8,7 @@ Kein Login-Token, keine inoffizielle Schnittstelle, kein Netzwerkzugriff.
   py claude_usage.py --install     in ~/.claude/settings.json als Statuszeile eintragen (alte Statuszeile wird weitergereicht)
   py claude_usage.py --uninstall   wieder austragen, alte Statuszeile zurueck
   py claude_usage.py --status      zeigt, was zuletzt angekommen ist
+  py claude_usage.py --ping        eine Auto-Abfrage jetzt (Mini-Anfrage an Claude Code, ca. 1.000 Tokens)
   (ohne Schalter)                  Statuszeilen-Modus: JSON von Claude Code auf stdin
 """
 import json
@@ -317,6 +318,19 @@ def _run_prev(stdin_bytes):
         return None
 
 
+def _store(found):
+    old = _read_json(USAGE_FILE) or {}
+    rec = {k: old[k] for k in WINDOWS if isinstance(old.get(k), dict)}
+    rec["history"] = old.get("history") or []   # fehlt ein Fenster gerade, altes behalten
+    rec.update(found)
+    rec["updated"] = time.time()
+    _add_history(rec, {k: rec[k] for k in WINDOWS if k in rec}, rec["updated"])
+    try:
+        _write_json(USAGE_FILE, rec)
+    except Exception:
+        pass
+
+
 def statusline_main():
     stdin_bytes = sys.stdin.buffer.read() if sys.stdin else b""
     try:
@@ -325,16 +339,7 @@ def statusline_main():
         data = {}
     found = _extract(data)
     if found:
-        old = _read_json(USAGE_FILE) or {}
-        rec = {k: old[k] for k in WINDOWS if isinstance(old.get(k), dict)}
-        rec["history"] = old.get("history") or []   # fehlt ein Fenster gerade, altes behalten
-        rec.update(found)
-        rec["updated"] = time.time()
-        _add_history(rec, {k: rec[k] for k in WINDOWS if k in rec}, rec["updated"])
-        try:
-            _write_json(USAGE_FILE, rec)
-        except Exception:
-            pass
+        _store(found)
     line = _run_prev(stdin_bytes)
     out = line if line else _own_line(data, found)
     try:
@@ -342,6 +347,133 @@ def statusline_main():
         sys.stdout.flush()
     except Exception:
         pass
+
+
+# ---------------------------------------------------------------- Auto-Abfrage (haelt die Werte frisch, auch bei Nutzung auf Handy/Web)
+# Eine Mini-Anfrage an Claude Code (kleinstes Modell, eigener Mini-Systemprompt, keine Werkzeuge, keine Projektdateien).
+# Claude Code meldet dabei offiziell "rate_limit_event" mit Session und Woche. Kostet je Abfrage etwa 1.000 Tokens.
+
+PING_FILE = os.path.join(DATA_DIR, "cache", "claude_ping.json")
+PING_DIR = os.path.join(DATA_DIR, "cache", "claude_ping")        # leerer Arbeitsordner: keine Projektdateien als Kontext
+
+
+def find_claude():
+    """claude auf dem PATH, sonst das Claude Code aus der Desktop-App (neueste Version)."""
+    exe = shutil.which("claude")
+    if exe:
+        return exe
+    root = os.path.join(os.environ.get("APPDATA", ""), "Claude", "claude-code")
+    best = None
+    for folder, _dirs, files in os.walk(root) if os.path.isdir(root) else ():
+        if "claude.exe" in files:
+            p = os.path.join(folder, "claude.exe")
+            if not best or os.path.getmtime(p) > os.path.getmtime(best):
+                best = p
+    return best
+
+
+def _parse_ping(text):
+    found, usage, err = {}, None, None
+    for line in text.splitlines():
+        try:
+            d = json.loads(line)
+        except Exception:
+            continue
+        if d.get("type") == "rate_limit_event":
+            info = d.get("rate_limit_info") or {}
+            for key, w in (info.get("unifiedWindows") or {}).items():
+                if key in WINDOWS and isinstance(w, dict) and w.get("utilization") is not None:
+                    found[key] = {"pct": float(w["utilization"]) * 100.0, "resets_at": float(w.get("resetsAt") or 0)}
+        elif d.get("type") == "result":
+            u = d.get("usage") or {}
+            usage = sum(int(u.get(k) or 0) for k in ("input_tokens", "output_tokens", "cache_creation_input_tokens",
+                                                       "cache_read_input_tokens"))
+            if d.get("is_error"):
+                err = str(d.get("result") or d.get("api_error") or "Fehler")[:120]
+    return found, usage, err
+
+
+def ping():
+    """Eine Abfrage. Rueckgabe (ok, Meldung). Schreibt Werte und Abfrage-Verbrauch."""
+    exe = find_claude()
+    if not exe:
+        return False, tr("Claude Code nicht gefunden.")
+    os.makedirs(PING_DIR, exist_ok=True)
+    cmd = [exe, "-p", "ok", "--output-format", "stream-json", "--verbose", "--model", "haiku", "--max-turns", "1",
+           "--strict-mcp-config", "--system-prompt", "Antworte nur mit ok.", "--tools", ""]   # ohne Werkzeuge: ~900 statt ~22.000 Tokens
+    try:
+        r = subprocess.run(cmd, cwd=PING_DIR, capture_output=True, timeout=90,
+                           creationflags=0x08000000 if os.name == "nt" else 0)
+        found, tokens, err = _parse_ping(r.stdout.decode("utf-8", "replace"))
+    except Exception as e:
+        found, tokens, err = {}, None, str(e)[:120]
+    now = time.time()
+    st = _read_json(PING_FILE) or {}
+    day = time.strftime("%Y-%m-%d")
+    if st.get("day") != day:
+        st.update(day=day, count=0, tokens=0)
+    st["last_at"] = now
+    if found:
+        _store(found)
+        st["count"] = int(st.get("count") or 0) + 1
+        st["tokens"] = int(st.get("tokens") or 0) + int(tokens or 0)
+        st.update(last_tokens=tokens, last_error=None)
+    else:
+        st["last_error"] = err or tr("Keine Werte erhalten.")
+    _write_json(PING_FILE, st)
+    if not found:
+        return False, st["last_error"]
+    return True, tr("Abfrage ok:") + f" {fmt_tokens(tokens)} Tokens"
+
+
+def ping_stats():
+    """{'count','tokens','last_tokens','last_at','last_error'} fuer heute oder None."""
+    st = _read_json(PING_FILE)
+    if not isinstance(st, dict) or st.get("day") != time.strftime("%Y-%m-%d"):
+        return None
+    return st
+
+
+def ping_text():
+    st = ping_stats()
+    if not st:
+        return None
+    if st.get("last_error"):
+        return tr("Auto-Abfrage:") + " " + st["last_error"]
+    if not st.get("count"):
+        return None
+    return (tr("Auto-Abfrage:") + f" {fmt_tokens(st.get('last_tokens'))} Tokens " + tr("je Abfrage") +
+            f" · {tr('heute')} {st['count']}× = {fmt_tokens(st.get('tokens'))}")
+
+
+def ping_due(minutes, now=None):
+    """Faellig, wenn eingeschaltet und seit 'minutes' weder Abfrage noch Statuszeile frische Werte brachte."""
+    if not minutes or minutes <= 0:
+        return False
+    now = now or time.time()
+    last = float((_read_json(PING_FILE) or {}).get("last_at") or 0)
+    raw = _read_usage_raw() or {}
+    last = max(last, float(raw.get("updated") or 0))
+    return now - last >= minutes * 60
+
+
+def start_ping_thread(get_minutes, log=None):
+    """Hintergrund: prueft jede Minute, ob eine Abfrage faellig ist. get_minutes() liest die aktuelle Einstellung."""
+    import threading
+
+    def loop():
+        while True:
+            try:
+                if ping_due(float(get_minutes() or 0)):
+                    ok, msg = ping()
+                    if log:
+                        log(f"Claude-Verbrauch Auto-Abfrage: {msg}")
+            except Exception as e:
+                if log:
+                    log(f"Claude-Verbrauch Auto-Abfrage Fehler: {e}")
+            time.sleep(60)
+
+    threading.Thread(target=loop, daemon=True, name="claude_ping").start()
 
 
 # ---------------------------------------------------------------- Ein-/Austragen in Claude Code
@@ -424,6 +556,9 @@ def status_text():
                 line += "  · " + (tr("Tempo reicht") if p[0] == "ok" else tr("Tempo: leer in") + " ~" + fmt_left(p[1]))
             lines.append(line)
     lines.append(f"{tr('Stand:')} {tr(fmt_age(u['age']))}")
+    pt = ping_text()
+    if pt:
+        lines.append(pt)
     return "\n".join(lines)
 
 
@@ -433,6 +568,8 @@ if __name__ == "__main__":
         print(install())
     elif "--uninstall" in args:
         print(uninstall())
+    elif "--ping" in args:
+        print(ping()[1])
     elif "--status" in args:
         print(status_text())
     else:

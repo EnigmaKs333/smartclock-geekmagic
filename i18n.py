@@ -410,6 +410,8 @@ EN.update({
     "Stand gerade eben": "Updated just now", "Claude-Verbrauch": "Claude usage",
     "übrig": "left", "übrig (geschätzt)": "left (estimate)", "Tempo reicht": "Pace OK", "Tempo reicht bis zum Reset": "Pace lasts until reset",
     "Tempo: leer in": "Pace: empty in",
+    "Abfragen heute": "Queries today", "Auto-Abfrage:": "Auto query:", "je Abfrage": "per query", "heute": "today",
+    "Abfrage ok:": "Query OK:", "Claude Code nicht gefunden.": "Claude Code not found.", "Keine Werte erhalten.": "No values received.",
 })
 
 try:
