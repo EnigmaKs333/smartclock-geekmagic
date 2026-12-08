@@ -5559,27 +5559,48 @@ def show_claude_page(rt):
 _CU_LABELS = {"five_hour": "Session", "seven_day": "Woche"}
 
 
-def _usage_ring(img, cx, cy, r, width, frac, color):
-    """Ringanzeige, 4-fach gezeichnet und verkleinert (glatte Kanten)."""
-    k = 4
-    size = (2 * r + 4) * k
-    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    box = [2 * k, 2 * k, size - 2 * k - 1, size - 2 * k - 1]
-    d.ellipse(box, outline=(42, 42, 50, 255), width=width * k)
-    if frac > 0:
-        d.arc(box, -90, -90 + 360 * min(1.0, frac), fill=color + (255,), width=width * k)
-    layer = layer.resize((2 * r + 4, 2 * r + 4), Image.LANCZOS)
-    img.paste(layer, (cx - r - 2, cy - r - 2), layer)
+def _usage_battery(draw, x0, y0, x1, y1, pct, color, cells=10):
+    """Akku-Balken: Rahmen, Pluspol rechts, gefuellte Zellen nach Verbrauch."""
+    nub = 6
+    draw.rounded_rectangle([x0, y0, x1 - nub, y1], radius=4, outline=(150, 150, 158), width=2)
+    draw.rectangle([x1 - nub + 1, y0 + (y1 - y0) // 3, x1, y1 - (y1 - y0) // 3], fill=(150, 150, 158))
+    ix0, iy0, ix1, iy1 = x0 + 5, y0 + 5, x1 - nub - 5, y1 - 5
+    gap = 3
+    cw = (ix1 - ix0 - gap * (cells - 1)) / float(cells)
+    full = (pct or 0) / 100.0 * cells
+    for i in range(cells):
+        cx0 = int(round(ix0 + i * (cw + gap)))
+        cx1 = int(round(ix0 + i * (cw + gap) + cw))
+        if i + 1 <= full:
+            draw.rectangle([cx0, iy0, cx1, iy1], fill=color)
+        elif i < full:                                   # angebrochene Zelle anteilig
+            draw.rectangle([cx0, iy0, cx0 + max(1, int((cx1 - cx0) * (full - i))), iy1], fill=color)
+        else:
+            draw.rectangle([cx0, iy0, cx1, iy1], fill=(34, 34, 40))
 
 
-def build_claude_usage_image(rt, usage=None, now=None):
+def _usage_detail(key, usage, tokens, now):
+    """Kleine Zeile unter dem Akku: Tokens (geschaetzt) und bei der Woche die Restzeit."""
+    parts = []
+    tk = (tokens or {}).get(key) or {}
+    if tk.get("used"):
+        txt = f"{claude_usage.fmt_tokens(tk['used'])} Tokens"
+        if tk.get("left"):
+            txt += f" · ≈{claude_usage.fmt_tokens(tk['left'])} " + tr("übrig")
+        parts.append(txt)
+    w = usage.get(key)
+    if key == "seven_day" and w and w.get("resets_at"):
+        parts.append(tr("Reset in") + " " + claude_usage.fmt_left(w["resets_at"] - now))
+    return " · ".join(parts)
+
+
+def build_claude_usage_image(rt, usage=None, now=None, tokens=None):
     now = now or time.time()
     if usage is None and claude_usage:
         usage = claude_usage.read_usage(now)
     img = Image.new("RGB", IMG_SIZE, color=BG_COLOR)
     draw = ImageDraw.Draw(img)
-    soft, dim = (225, 225, 230), (120, 120, 130)
+    soft, dim = (232, 232, 236), (125, 125, 135)
     stale = usage and usage["age"] > 15 * 60
     _header(draw, "Claude", tr(claude_usage.fmt_age(usage["age"])) if stale else None, (200, 150, 70))
     if not usage:
@@ -5589,24 +5610,35 @@ def build_claude_usage_image(rt, usage=None, now=None):
             draw.text((120, y), line, font=_font(13), fill=dim, anchor="ma")
             y += 18
         return img
-    for key, cx in (("five_hour", 62), ("seven_day", 178)):
+    if tokens is None:
+        try:
+            tokens = claude_usage.token_summary(usage, now)
+        except Exception:
+            tokens = {}
+    for key, y in (("five_hour", 54), ("seven_day", 120)):
         w = usage.get(key)
         pct = w["pct"] if w else None
         col = claude_usage.level_color(pct)
-        _usage_ring(img, cx, 112, 46, 8, (pct or 0) / 100.0, col)
-        txt = f"{pct:.0f}%" if pct is not None else "–"
-        draw.text((cx, 112), txt, font=_fit_font(draw, txt, 70, 26, 16), fill=soft, anchor="mm")
-        draw.text((cx, 166), tr(_CU_LABELS[key]), font=_font(13), fill=dim, anchor="ma")
-    draw.line([(14, 190), (226, 190)], fill=(48, 44, 36), width=1)
-    s, wk = usage.get("five_hour"), usage.get("seven_day")
+        draw.text((14, y), tr(_CU_LABELS[key]), font=_font(13), fill=dim)
+        draw.text((226, y - 4), f"{pct:.0f}%" if pct is not None else "–", font=_font(22, bold=True), fill=col, anchor="ra")
+        _usage_battery(draw, 14, y + 20, 226, y + 44, pct, col)
+        detail = _usage_detail(key, usage, tokens, now)
+        if detail:
+            draw.text((14, y + 48), detail, font=_fit_font(draw, detail, 212, 11, 9, bold=False), fill=dim)
+    draw.line([(14, 186), (226, 186)], fill=(48, 44, 36), width=1)
+    s = usage.get("five_hour")
     if s and s.get("resets_at"):
         main = tr("Reset in") + " " + claude_usage.fmt_left(s["resets_at"] - now)
     else:
         main = tr("Session frei")
-    draw.text((120, 197), main, font=_fit_font(draw, main, 212, 18, 12), fill=soft, anchor="ma")
-    if wk and wk.get("resets_at"):
-        sub = tr("Woche") + " · " + tr("Reset in") + " " + claude_usage.fmt_left(wk["resets_at"] - now)
-        draw.text((120, 220), sub, font=_font(11), fill=dim, anchor="ma")
+    draw.text((120, 191), main, font=_fit_font(draw, main, 212, 20, 12), fill=soft, anchor="ma")
+    p = claude_usage.pace(usage, "five_hour", now)
+    if p:
+        if p[0] == "ok":
+            txt, col = tr("Tempo reicht bis zum Reset"), (80, 200, 110)
+        else:
+            txt, col = tr("Tempo: leer in") + " ~" + claude_usage.fmt_left(p[1]), (235, 70, 60)
+        draw.text((120, 218), txt, font=_fit_font(draw, txt, 212, 11, 9, bold=False), fill=col, anchor="ma")
     return img
 
 

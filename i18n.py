@@ -289,7 +289,8 @@ PATTERNS = [
     (r"^Heute: Sonnenaufgang (\S+), Sonnenuntergang (\S+)\nNacht-Helligkeit von (\S+) bis (\S+) · jetzt (.+)$",
      r"Today: sunrise \1, sunset \2\nNight brightness from \3 to \4 · now \5"),
     (r"^Stand (\d+:\d+)$", r"Updated \1"), (r"^Stand vor (\d+) (min|h)$", r"Updated \1 \2 ago"),
-    (r"^Stand vor (\d+) Tagen$", r"Updated \1 days ago"), (r"^vor (\d+) (min|h)$", r"\1 \2 ago"), (r"^vor (\d+) Tagen$", r"\1 days ago"), (r"^(\d+) Uhr$", r"\1:00"), (r"^(\d+) Fehlversuchen$", r"\1 failed attempts"),
+    (r"^Stand vor (\d+) Tagen$", r"Updated \1 days ago"), (r"^leer in ~(.+)$", r"empty in ~\1"),
+    (r"^(\S+) Tokens · ≈(\S+) übrig$", r"\1 tokens · ≈\2 left"), (r"^Reset in (.+)$", r"Reset in \1"), (r"^vor (\d+) (min|h)$", r"\1 \2 ago"), (r"^vor (\d+) Tagen$", r"\1 days ago"), (r"^(\d+) Uhr$", r"\1:00"), (r"^(\d+) Fehlversuchen$", r"\1 failed attempts"),
     (r"^(\d+) Tage$", r"\1 days"), (r"^(\d+) Zeichen$", r"\1 characters"), (r"^(\d+:\d+) Uhr$", r"\1"), (r"^bis (\d+:\d+)$", r"until \1"),
     (r"^ab ca\. (\d+:\d+)$", r"from ~\1"), (r"^ab (\d+:\d+)$", r"from \1"), (r"^in (\d+) min$", r"in \1 min"),
     (r"^(.+) ab ca\. (\d+) Uhr$", lambda m: "%s from ~%s:00" % (tr(m.group(1)), m.group(2))),
@@ -407,6 +408,8 @@ EN.update({
     "Noch keine Daten": "No data yet", "Claude Code öffnen und eine Nachricht schicken.": "Open Claude Code and send a message.",
     "Woche": "Week", "Session frei": "Session free", "Reset in": "Reset in", "gerade eben": "just now",
     "Stand gerade eben": "Updated just now", "Claude-Verbrauch": "Claude usage",
+    "übrig": "left", "übrig (geschätzt)": "left (estimate)", "Tempo reicht": "Pace OK", "Tempo reicht bis zum Reset": "Pace lasts until reset",
+    "Tempo: leer in": "Pace: empty in",
 })
 
 try:

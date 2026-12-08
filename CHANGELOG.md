@@ -15,6 +15,9 @@ Idee, Initiative, Funktionswünsche und Entscheidungen stammen vom Projektautor 
   im Widget steht der Verbrauch dauerhaft rechts. Spiel und Abwesenheit gehen weiterhin vor.
 - Einrichten per Doppelklick: `claude_usage_on.bat` (trägt `claude_usage.py` in `~/.claude/settings.json` ein, Sicherung wird angelegt,
   eine vorhandene Statuszeile wird weitergereicht). Austragen: `claude_usage_off.bat` oder der Knopf im Studio.
+- Darstellung als Akku-Balken mit Ampelfarben (grün unter 50 %, gelb bis 80 %, dann rot).
+- Tokens im laufenden Fenster aus den lokalen Claude-Code-Logs, dazu eine grobe Schätzung „≈ … übrig“ (Tokens pro Prozent).
+- Tempo aus dem Verlauf: „reicht bis zum Reset“ oder „leer in ~…“.
 - Nur Skript-Fassung; die Setup-Fassung folgt später.
 
 ## 1.1.1 – 28.11.2026

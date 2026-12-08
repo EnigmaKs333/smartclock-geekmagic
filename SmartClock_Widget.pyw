@@ -1687,8 +1687,27 @@ def draw_game_compact(img, d, S, x3, right, g):
         y += S(28)
 
 
+def _battery(d, S, x0, y0, x1, y1, pct, col, cells=10):
+    """Akku-Balken mit Zellen, gefuellt nach Verbrauch."""
+    nub = S(4)
+    d.rounded_rectangle([x0, y0, x1 - nub, y1], radius=S(3), outline=(150, 150, 158), width=max(1, S(1.5)))
+    d.rectangle([x1 - nub + 1, y0 + (y1 - y0) // 3, x1, y1 - (y1 - y0) // 3], fill=(150, 150, 158))
+    ix0, iy0, ix1, iy1 = x0 + S(3.5), y0 + S(3.5), x1 - nub - S(3.5), y1 - S(3.5)
+    gap = max(1, S(2))
+    cw = (ix1 - ix0 - gap * (cells - 1)) / float(cells)
+    full = (pct or 0) / 100.0 * cells
+    for i in range(cells):
+        cx0, cx1 = int(ix0 + i * (cw + gap)), int(ix0 + i * (cw + gap) + cw)
+        if i + 1 <= full:
+            d.rectangle([cx0, iy0, cx1, iy1], fill=col)
+        elif i < full:
+            d.rectangle([cx0, iy0, cx0 + max(1, int((cx1 - cx0) * (full - i))), iy1], fill=col)
+        else:
+            d.rectangle([cx0, iy0, cx1, iy1], fill=(34, 34, 40))
+
+
 def draw_r_claude(img, d, S, x3, right, w):
-    """Claude-Verbrauch: Session (5 h) und Woche als Balken mit Restzeit bis zum Reset."""
+    """Claude-Verbrauch: Session (5 h) und Woche als Akku, Tokens (geschaetzt), Restzeit und Tempo."""
     u = data_claude_usage()
     _title(d, S, x3, "CLAUDE")
     if not u:
@@ -1697,24 +1716,38 @@ def draw_r_claude(img, d, S, x3, right, w):
             d.text((x3, S(72) + i * S(15)), ln, font=font(S(12), False), fill=GREY)
         return
     now = time.time()
-    y = S(46)
+    try:
+        tokens = claude_usage.token_summary(u, now)
+    except Exception:
+        tokens = {}
+    y = S(44)
     for key, label in (("five_hour", "Session"), ("seven_day", "Woche")):
         wv = u.get(key)
         pct = wv["pct"] if wv else None
         col = claude_usage.level_color(pct)
-        d.text((x3, y + S(6)), label, font=font(S(12), False), fill=GREY)
-        d.text((right, y), f"{pct:.0f}%" if pct is not None else "–", font=font(S(22)), fill=WHITE, anchor="ra")
-        d.rounded_rectangle([x3, y + S(28), right, y + S(34)], radius=S(3), fill=(45, 45, 52))
-        if pct:
-            d.rounded_rectangle([x3, y + S(28), x3 + max(S(6), int((right - x3) * min(1, pct / 100))), y + S(34)],
-                                radius=S(3), fill=col)
+        d.text((x3, y + S(5)), label, font=font(S(12), False), fill=GREY)
+        d.text((right, y), f"{pct:.0f}%" if pct is not None else "–", font=font(S(20)), fill=col, anchor="ra")
+        _battery(d, S, x3, y + S(22), right, y + S(36), pct, col)
+        lines = []
         if wv and wv.get("resets_at"):
-            left = "Reset in " + claude_usage.fmt_left(wv["resets_at"] - now)
-            d.text((x3, y + S(38)), fit(d, left, font(S(11), False), right - x3), font=font(S(11), False), fill=DIM)
-        y += S(62)
+            lines.append("Reset in " + claude_usage.fmt_left(wv["resets_at"] - now))
+        tk = tokens.get(key) or {}
+        if tk.get("used"):
+            lines.append(claude_usage.fmt_tokens(tk["used"]) + " Tokens"
+                         + (f" · ≈{claude_usage.fmt_tokens(tk['left'])} übrig" if tk.get("left") else ""))
+        for i, line in enumerate(lines[:2]):
+            d.text((x3, y + S(39) + i * S(12)), fit(d, line, font(S(10), False), right - x3), font=font(S(10), False), fill=DIM)
+        y += S(64)
+    p = claude_usage.pace(u, "five_hour", now)
+    note, ncol = None, DIM
     if u["age"] > 15 * 60:
-        d.text((right, S(176)), "Stand " + claude_usage.fmt_age(u["age"]), font=font(S(10), False),
-               fill=(200, 150, 70), anchor="rb")
+        note, ncol = "Stand " + claude_usage.fmt_age(u["age"]), (200, 150, 70)
+    elif p:
+        note, ncol = (("Tempo reicht", (80, 200, 110)) if p[0] == "ok"
+                      else ("leer in ~" + claude_usage.fmt_left(p[1]), (235, 70, 60)))
+    if note:
+        f = font(S(10), False)
+        d.text((right, S(26)), fit(d, note, f, right - x3 - S(62)), font=f, fill=ncol, anchor="ra")
 
 
 PAGE_DRAW = {"hours": draw_r_hours, "tomorrow": draw_r_tomorrow, "alerts": draw_r_alerts,

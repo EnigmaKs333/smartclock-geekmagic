@@ -1544,7 +1544,8 @@ class SmartClockStudio(ctk.CTk):
         body = self.card(page, "Claude-Verbrauch",
                          "Zeigt, wie viel von deinem Claude-Abo verbraucht ist: Session (5 Stunden) und Woche, dazu die Zeit "
                          "bis zum Reset. Die Werte kommen offiziell aus der Statuszeile von Claude Code – ohne Login-Daten. "
-                         "Sie werden nach jeder Antwort in Claude Code frisch, dazwischen bleibt der letzte Stand stehen.")
+                         "Sie werden nach jeder Antwort in Claude Code frisch, dazwischen bleibt der letzte Stand stehen."
+                         " Tokens zählt SmartClock aus den lokalen Claude-Code-Logs dieses PCs (ohne Cache-Lesezugriffe). „Übrig“ ist nur eine grobe Schätzung: Chat auf claude.ai und andere Geräte zählen beim Limit mit, aber nicht bei den Tokens. Das Tempo kommt aus dem Verlauf der Prozentwerte.")
         self.add_fields(body, [
             B("claude_usage", "pin", "Uhr bleibt auf dieser Seite",
               "Dauer-Modus, auch rechts im Desktop-Widget. Spiel und Abwesenheit gehen weiterhin vor"),
