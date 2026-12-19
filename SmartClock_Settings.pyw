@@ -1241,31 +1241,6 @@ class SmartClockStudio(ctk.CTk):
             I("design", "moon_seconds", "Anzeigedauer", 5, 60, 5, "s"),
         ])
 
-    def send_gif_test(self):
-        if sc is None:
-            return
-        cfg = self.collect()
-        cfg.setdefault("design", {})["animate_weather"] = True
-        rt = sc.get_runtime(cfg)
-        self.gif_label.configure(text="Sende GIF …", text_color=MUTED)
-
-        def work():
-            try:
-                weather = sc.fetch_weather(rt)
-            except Exception:
-                weather = sample_weather()
-            data = sc.encode_gif(rt, sc.build_animated(rt, lambda: sc.build_weather_now_image(rt, weather)))
-            return sc._upload_bytes(rt, data, "gif_test.gif", "image/gif"), len(data)
-
-        def done(res):
-            if isinstance(res, Exception) or not res[0]:
-                self.gif_label.configure(text=f"✗ Uhr hat das GIF nicht angenommen {'' if not isinstance(res, Exception) else res}",
-                                         text_color=RED)
-            else:
-                self.gif_label.configure(text=f"✓ Gesendet ({res[1] // 1024} KB). Bewegt sich der Regen auf der Uhr? "
-                                              "Wenn ja: Animation einschalten und speichern.", text_color=GREEN)
-        self._bg(work, done)
-
     def build_claude(self, page):
         self.page_header(page, "Kommentar", "Eine kurze, lockere Zeile zum Wetter – von der lokalen KI, aus der Spruch-Bibliothek oder von Claude")
         body = self.card(page, "Quelle",
@@ -1518,7 +1493,6 @@ class SmartClockStudio(ctk.CTk):
             else:
                 note = f"   (Quelle: {result['source']}" + (f", Hinweis: {err})" if err else ")")
                 self.ollama_label.configure(text=f"„{result['text']}“{note}", text_color=ORANGE if err else GREEN)
-                self._test_comment = result["text"]
         self._bg(work, done)
 
     def build_pages(self, page):

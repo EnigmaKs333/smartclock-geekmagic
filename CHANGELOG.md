@@ -7,6 +7,11 @@ Vor jedem neuen Setup: Nummer in `packaging\version.txt` erhöhen und hier einen
 Entstehung: SmartClock ist „vibe-coded“ – der Code wurde im Gespräch mit einer KI (Claude von Anthropic) geschrieben.
 Idee, Initiative, Funktionswünsche und Entscheidungen stammen vom Projektautor (GitHub: EnigmaKs333).
 
+## Unveröffentlicht – Aufräumen
+- Ungenutzten Code entfernt (rund 220 Zeilen): altes Übersichtsfenster im Widget, `draw_game`, `_starfield`, `toggle_border`,
+  GIF-Test im Studio, `exe_cmd` in `sc_paths.py` und einige ungenutzte Konstanten. Keine sichtbare Änderung.
+- Mondphasen-Name kommt nur noch aus `astro.py` (war doppelt). Doppelte Einträge in den Übersetzungen entfernt.
+
 ## Unveröffentlicht – Claude-Verbrauch
 - **Neue Seite „Claude-Verbrauch“** für Uhr und Desktop-Widget: Session (5 Stunden) und Woche in Prozent, dazu die Zeit bis zum Reset.
   Quelle ist die offizielle Statuszeile von Claude Code (`rate_limits`) – kein Login-Token, keine inoffizielle Schnittstelle.

@@ -191,7 +191,7 @@ STUDIO_EN = {
     "Unwetter, Pollen, Gaming-Warnung und „MIC AUS“ bleiben farbig": "Severe weather, pollen, gaming warning and “MIC OFF” stay coloured",
     "Unwetterwarnung": "Severe weather warning", "Unwetterwarnungen": "Severe weather warnings", "Unwetterwarnungen (DWD)": "Severe weather warnings (DWD)",
     "Uhr-Firmware": "Clock firmware", "Status abrufen": "Fetch status", "Bild drehen ↻": "Rotate image ↻", "Protokoll": "Log",
-    "Neu starten": "Restart", "Einstellungsseite": "Settings page", "Anleitung Stream-Firmware": "Stream firmware guide",
+    "Einstellungsseite": "Settings page", "Anleitung Stream-Firmware": "Stream firmware guide",
     "Noch nicht abgefragt.": "Not queried yet.",
     "Welche Firmware auf der Uhr läuft, erkennt das Programm selbst und stellt die Betriebsart passend ein. Mit der Stream-Firmware siehst du hier WLAN-Zustand und Protokoll der Uhr und kannst sie fernbedienen.":
         "The app detects which firmware the clock runs and sets the operating mode to match. With the stream firmware you can see the clock's Wi-Fi state and log here and control it remotely.",

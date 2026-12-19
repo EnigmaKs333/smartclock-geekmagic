@@ -67,7 +67,7 @@ EN = {
     "Leichter Schneefall": "Light snow", "Schneefall": "Snowfall", "Starker Schneefall": "Heavy snow",
     "Schneegriesel": "Snow grains", "Regenschauer": "Rain showers", "Leichte Regenschauer": "Light showers",
     "Starke Regenschauer": "Heavy showers", "Schneeschauer": "Snow showers", "Gewitter": "Thunderstorm",
-    "Gewitter mit Hagel": "Thunderstorm with hail", "Wetter": "Weather",
+    "Gewitter mit Hagel": "Thunderstorm with hail",
     "Wetter jetzt": "Weather now", "wartet auf SmartClock …": "waiting for SmartClock …",
     "MORGEN": "TOMORROW", "NÄCHSTE STUNDEN": "NEXT HOURS", "7 TAGE": "7 DAYS", "WIND": "WIND", "LUFT & UV": "AIR & UV",
     "SCHNEE": "SNOW", "GLÄTTE": "ICE", "WARNUNGEN & POLLEN": "WARNINGS & POLLEN", "WETTERSTATION": "WEATHER STATION", "Innen": "Indoor",
@@ -220,7 +220,7 @@ EN = {
     "z. B. https://steamcommunity.com/id/deinname/": "e.g. https://steamcommunity.com/id/yourname/",
     "Prüfe Steam-Profil …": "Checking Steam profile …", "Das sieht nicht nach einem Steam-Profil aus.": "That doesn't look like a Steam profile.",
     "Alles bereit": "All set", "Das wird gespeichert – mit „Fertig“ geht's los:": "This will be saved – “Finish” starts it:",
-    "Spiele": "Games", "an": "on", "aus": "off", "keine – nur Desktop-Widget": "none – desktop widget only",
+    "an": "on", "aus": "off", "keine – nur Desktop-Widget": "none – desktop widget only",
     "Claude-Projekte richtest du später im Widget im Reiter „Claude“ ein.": "You set up Claude projects later in the widget's “Claude” tab.",
     "Abgebrochen – du kannst die Einrichtung jederzeit neu starten.": "Cancelled – you can restart the setup at any time.",
     "Sprache": "Language", "automatisch": "automatic", "Tag": "Day",
@@ -385,7 +385,7 @@ PATTERNS = [
 # Uhr-Seiten (Hauptskript)
 EN.update({
     "Jetzt": "Now", "Termin": "Appointment", "Nachrichten": "Messages", "Kommentar": "Comment", "Planeten": "Planets",
-    "Erde": "Earth", "Pollen": "Pollen", "Musik": "Music", "Kein": "No", "naechster Termin": "upcoming appointment",
+    "Erde": "Earth", "Pollen": "Pollen", "Kein": "No", "naechster Termin": "upcoming appointment",
     "Teilw. bewölkt": "Partly cloudy", "Starker Niesel": "Heavy drizzle", "Gefr. Niesel": "Freezing drizzle",
     "Gefr. Regen": "Freezing rain", "Leichter Schnee": "Light snow", "Starker Schnee": "Heavy snow", "Starke Schauer": "Heavy showers",
     "Gewitter + Hagel": "Thunderstorm + hail",
@@ -401,7 +401,7 @@ EN.update({
     "Augen entspannen.": "rest your eyes.", "Dauer": "Duration", "FPS tief (5 %)": "FPS low (5 %)", "Ø CPU-Last": "Ø CPU load",
     "Ø GPU-Last": "Ø GPU load", "Noch keine Spielzeit diese Woche": "No playtime this week yet", "zur Vorwoche": "vs. last week",
     "GRATIS": "FREE", "BALD GRATIS": "FREE SOON", "gerade gratis": "free right now",
-    "Neumond": "New moon", "Mond": "Moon", "Regen": "Rain", "REGEN": "RAIN",
+    "REGEN": "RAIN",
     "leichter Regen": "light rain", "mäßiger Regen": "moderate rain", "starker Regen": "heavy rain",
     "Gratisspiele": "Free games", "Angebote": "Deals", "Wunschliste": "Wishlist",
     # Claude-Verbrauch (Uhr + Widget)
@@ -410,7 +410,7 @@ EN.update({
     "Stand gerade eben": "Updated just now", "Claude-Verbrauch": "Claude usage",
     "übrig": "left", "übrig (geschätzt)": "left (estimate)", "Tempo reicht": "Pace OK", "Tempo reicht bis zum Reset": "Pace lasts until reset",
     "Tempo: leer in": "Pace: empty in",
-    "Abfragen heute": "Queries today", "Auto-Abfrage:": "Auto query:", "je Abfrage": "per query", "heute": "today",
+    "Abfragen heute": "Queries today", "Auto-Abfrage:": "Auto query:", "je Abfrage": "per query",
     "Abfrage ok:": "Query OK:", "Claude Code nicht gefunden.": "Claude Code not found.", "Keine Werte erhalten.": "No values received.",
 })
 

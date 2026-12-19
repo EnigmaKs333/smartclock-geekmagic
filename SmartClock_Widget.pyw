@@ -1443,9 +1443,6 @@ def draw_r_sky(img, d, S, x3, right, w):
 
 
 _SOLAR_BOXES = []
-PLANET_LOOK = {"Merkur": ((175, 165, 155), 2.0), "Venus": ((235, 205, 145), 3.0), "Erde": ((95, 155, 255), 3.4),
-               "Mars": ((225, 105, 65), 2.6), "Jupiter": ((225, 185, 135), 5.2), "Saturn": ((230, 205, 145), 4.4),
-               "Uranus": ((155, 225, 235), 3.4), "Neptun": ((95, 125, 245), 3.4)}
 
 
 def draw_r_solar(img, d, S, x3, right, w):
@@ -1453,20 +1450,6 @@ def draw_r_solar(img, d, S, x3, right, w):
     _title(d, S, x3, "SONNENSYSTEM")
     if right - x3 > S(40):           # beim Start ist das Fenster kurz winzig -> keine (negative) Flaeche
         _SOLAR_BOXES.append((x3, S(40), right, S(176)))
-
-
-_STARS = {}
-
-
-def _starfield(W, H, s):
-    """Fester Sternenhimmel je Groesse (gleiche Sterne in jedem Bild)."""
-    key = (W, H)
-    if key not in _STARS:
-        import random
-        rnd = random.Random(42)
-        _STARS[key] = [(rnd.uniform(0, W), rnd.uniform(0, H), rnd.uniform(0.3, 1.0), rnd.uniform(0, 6.28))
-                       for _ in range(int(W * H / (260 * s * s)) + 10)]
-    return _STARS[key]
 
 
 _ART = {}
@@ -1803,45 +1786,7 @@ def draw_music(img, d, S, x3, right, st, tr):
         d.text((right, yb + S(10)), "-" + mmss(dur - pos), font=font(S(11), False), fill=DIM, anchor="ra")
 
 
-def draw_game(img, d, S, x2, x3, div2, right, H, g):
-    acc = rgb(g.get("accent"), (60, 255, 94))
-    st = g.get("stats") or {}
-    d.text((x2, S(24)), "GAMING", font=font(S(12)), fill=acc)
-    y = S(44)
-    for ln in wrap(d, g.get("name") or "Spiel", font(S(20)), div2 - x2 - S(14), 2):
-        d.text((x2, y), ln, font=font(S(20)), fill=WHITE)
-        y += S(24)
-    mins = int(max(0, time.time() - (g.get("start") or time.time())) // 60)
-    d.text((x2, S(104)), "%d:%02d h" % (mins // 60, mins % 60), font=font(S(30)), fill=WHITE)
-    d.text((x2, S(142)), "Sitzung", font=font(S(12), False), fill=GREY)
-    if g.get("fps"):
-        d.text((div2 - S(14), S(104)), f"{int(g['fps'])}", font=font(S(30)), fill=acc, anchor="ra")
-        d.text((div2 - S(14), S(142)), "FPS", font=font(S(12), False), fill=GREY, anchor="ra")
-    d.line([div2, S(28), div2, H - S(28)], fill=(48, 44, 36), width=max(1, S(1.2)))
-
-    rows = []
-    t = st.get("gpu_temp")
-    if t is not None:
-        tc = (110, 210, 120) if t < 70 else (240, 200, 60) if t < 80 else (240, 70, 60)
-        rows.append(("GPU-Temp", f"{int(t)} °C", t / 95, tc))
-    if st.get("gpu_percent") is not None:
-        rows.append(("GPU", f"{int(st['gpu_percent'])} %", st["gpu_percent"] / 100, acc))
-    if st.get("cpu_percent") is not None:
-        rows.append(("CPU", f"{int(st['cpu_percent'])} %", st["cpu_percent"] / 100, acc))
-    if st.get("gpu_mem_used") is not None and st.get("gpu_mem_total"):
-        rows.append(("VRAM", f"{st['gpu_mem_used']:.1f}/{st['gpu_mem_total']:.0f} GB",
-                     st["gpu_mem_used"] / st["gpu_mem_total"], acc))
-    y = S(26)
-    for label, val, frac, col in rows[:4]:
-        d.text((x3, y), label, font=font(S(12), False), fill=GREY)
-        d.text((right, y), val, font=font(S(13)), fill=WHITE, anchor="ra")
-        d.rounded_rectangle([x3, y + S(18), right, y + S(24)], radius=S(3), fill=(45, 45, 52))
-        d.rounded_rectangle([x3, y + S(18), x3 + int((right - x3) * max(0, min(1, frac))), y + S(24)],
-                            radius=S(3), fill=col)
-        y += S(36)
-
-
-DETAIL_W, DETAIL_H = 410, None          # Grundmass Detailfenster (Hoehe = Leiste)
+DETAIL_W = 410                          # Grundmass Detailfenster (Hoehe = Leiste)
 
 
 def render_detail(W, H, ev, bg_alpha=255, rounded=True):
@@ -1908,10 +1853,6 @@ _WD = {"mod": None}
 _RADAR_CACHE = {}
 MONTHS_DE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
              "November", "Dezember"]
-
-
-def _ov_head(d, S, x, y, text):
-    d.text((x, y), text, font=font(S(13)), fill=GOLD)
 
 
 def _wd():
@@ -3036,9 +2977,6 @@ def ov_cams(img, d, S, W, H, st):
 
 STUDIO_FILE = os.path.join(DATA_DIR, "studio_links.json")   # {"Projektname": "https://claude.ai/project/<id>", ...}
 STUDIO_BLUE = (70, 140, 255)
-# Keine Projektnamen im Code (Datenschutz: das Setup laeuft auch auf fremden PCs).
-# Gruppen und Projekte stehen nur in studio_links.json ('_gruppen') und werden im Widget angelegt.
-STUDIO_GROUPS = []
 # Neutrale Vorschlaege fuer die Gruppen-Auswahl (erscheinen im Studio-Reiter erst, wenn ein Projekt drin ist)
 GROUP_SUGGEST = ["Arbeit", "Medien", "Organisation", "Technik", "Finanzen", "Lifestyle", "Lernen", "Kreativ",
                  "Haushalt", "Freizeit"]
@@ -3507,7 +3445,6 @@ class Widget:
         self.solar = None            # laufende Sonnensystem-Animation: {"base", "box", "t0", "s"}
         self.solar_job = None
         self.detail = None           # Detailfenster zum Himmelsereignis
-        self.ov = None               # (altes) eigenes Uebersichtsfenster
         self.panel = None            # aufgeklapptes Widget: {"tab", "bar", "dy", "seen"}
         self.auto_opened = set()     # Ereignisse, fuer die das Fenster schon von selbst aufging
 
@@ -3871,10 +3808,6 @@ class Widget:
         self.cfg["animations"] = bool(self.v_anim.get())
         self.redraw_force()
         self.save()
-
-    def toggle_border(self, _e=None):
-        self.v_border.set(not self.v_border.get())
-        self.apply_flags()
 
     def toggle_autostart(self):
         self.cfg["autostart"] = bool(self.v_auto.get())
@@ -4647,110 +4580,6 @@ class Widget:
         except Exception as e:
             self.log_error("panel", e)
         self.redraw_force()
-
-    def open_overview_window(self, tab="Wetter"):
-        """(alt) Eigenes Fenster mit Reitern (Wetter, Regen, Himmel, Angebote, Hinweise); oeffnet bzw. wechselt den Reiter."""
-        ov = getattr(self, "ov", None)
-        if ov:
-            ov["tab"] = tab
-            try:
-                ov["top"].deiconify()
-                ov["top"].lift()
-                ov["top"].focus_force()
-            except Exception:
-                pass
-            self.render_overview_now()
-            return
-        top = tk.Toplevel(self.root)
-        top.title("SmartClock – Übersicht")
-        top.configure(bg="#08080a")
-        try:
-            ico = os.path.join(DATA_DIR, "assets", "smartclock.ico")
-            if os.path.exists(ico):
-                top.iconbitmap(ico)
-        except Exception:
-            pass
-        geo = self.cfg.get("overview_geometry")
-        if not geo:
-            L, T, R, B = work_area(self.root)
-            w = min(int((R - L) * 0.7), 1080)
-            h = int(w * OV_H / OV_W)
-            geo = "%dx%d+%d+%d" % (w, h, L + (R - L - w) // 2, T + (B - T - h) // 2)
-        top.geometry(geo)
-        top.minsize(450, 280)
-        cv = tk.Canvas(top, bg="#08080a", highlightthickness=0, bd=0)
-        cv.pack(fill="both", expand=True)
-        self.ov = {"top": top, "cv": cv, "tab": tab, "tk": None, "job": None, "size": None}
-        cv.bind("<Button-1>", self._ov_click)
-        cv.bind("<Configure>", lambda e: self.render_overview_now())
-        top.bind("<Escape>", lambda e: self.close_overview())
-        for i, t in enumerate(OV_TABS):
-            top.bind(str(i + 1), lambda e, t=t: self._ov_tab(t))       # Tasten 1-5 wechseln den Reiter
-        top.bind("<Left>", lambda e: self._ov_step(-1))
-        top.bind("<Right>", lambda e: self._ov_step(+1))
-        top.protocol("WM_DELETE_WINDOW", self.close_overview)
-        top.after(60, self.render_overview_now)
-        self.ov["job"] = top.after(30000, self._ov_tick)
-
-    def _ov_tab(self, t):
-        if self.ov:
-            self.ov["tab"] = t
-            self.render_overview_now()
-            self.redraw_force()
-
-    def _ov_step(self, k):
-        if self.ov:
-            i = OV_TABS.index(self.ov["tab"]) if self.ov["tab"] in OV_TABS else 0
-            self._ov_tab(OV_TABS[(i + k) % len(OV_TABS)])
-
-    def _ov_click(self, e):
-        for t, b in OV_HITS.items():
-            if b[0] <= e.x <= b[2] and b[1] <= e.y <= b[3]:
-                self._ov_tab(t)
-                return
-
-    def _ov_tick(self):
-        ov = getattr(self, "ov", None)
-        if not ov:
-            return
-        self.render_overview_now()
-        ov["job"] = ov["top"].after(30000, self._ov_tick)        # Daten (Countdown, Uhrzeit) alle 30 s neu
-
-    def render_overview_now(self):
-        ov = getattr(self, "ov", None)
-        if not ov:
-            return
-        try:
-            w, h = ov["cv"].winfo_width(), ov["cv"].winfo_height()
-            if w < 200 or h < 150:
-                return
-            img = render_overview(w, h, ov["tab"], self.state)
-            ov["tk"] = ImageTk.PhotoImage(img)
-            ov["cv"].delete("all")
-            ov["cv"].create_image(0, 0, image=ov["tk"], anchor="nw")
-        except Exception as ex:
-            self.log_error("overview", ex)
-
-    def close_overview(self):
-        ov = getattr(self, "ov", None)
-        if not ov:
-            return
-        try:
-            self.cfg["overview_geometry"] = ov["top"].geometry()
-            self.save()
-        except Exception:
-            pass
-        try:
-            if ov.get("job"):
-                ov["top"].after_cancel(ov["job"])
-            ov["top"].destroy()
-        except Exception:
-            pass
-        self.ov = None
-        try:
-            self.redraw_force()
-        except Exception:
-            pass
 
     # ---------------------------------------------------------- Meldungen + Mikro
     def open_notify(self, name):
