@@ -24,7 +24,6 @@ VID, PID = 0x1130, 0x0829
 SPEICHER = 0xFB00
 SATZ = 30
 INTERVALL_MIN = 3                      # Aufzeichnungsintervall der Konsole, gemessen 27.11.2026 (35 Saetze in 106 min)
-MDB_STANDARD = ""                      # alter Parameter (Datenbank), wird nicht mehr gebraucht
 _LOCK = threading.Lock()
 _STAND = {"start": None, "pos": None}  # merkt sich den neuesten Satz -> naechste Abfrage liest nur Neues
 

@@ -26,15 +26,6 @@ IMPORT_FILES = ("geekmagic_app_config.json", "appointments.json", "gaming_sessio
 IMPORT_DIRS = ("eigene_bilder", "spiele_cover", "assets", "cache")
 IMPORT_MARKER = ".import_done"
 
-# Rollen der EXE (SmartClock.exe <schalter>)
-ROLE_ARGS = {"run": "--run", "watchdog": "--watchdog", "launch": "--launch", "stop": "--stop", "widget": "--widget"}
-
-
-def exe_cmd(role, *extra):
-    """Befehlszeile, um eine Rolle der installierten EXE zu starten."""
-    return [EXE, ROLE_ARGS[role], *extra]
-
-
 def first_run_import(log=None):
     """Nur EXE: einmalig Config und Bilder aus dem alten Projektordner kopieren (nichts ueberschreiben)."""
     if not FROZEN:

@@ -4225,6 +4225,7 @@ def show_page_image(rt, builder, filename_stem, animate=False):
 # Mondphase
 SYNODIC_MONTH = 29.530588853
 _NEW_MOON_REF = datetime(2000, 1, 6, 18, 14)  # UTC
+from astro import moon_phase_name  # noqa: E402  (gemeinsam mit astro.py, frueher doppelt)
 
 
 def moon_phase(now=None):
@@ -4234,15 +4235,6 @@ def moon_phase(now=None):
     days = (utc - _NEW_MOON_REF).total_seconds() / 86400
     phase = (days % SYNODIC_MONTH) / SYNODIC_MONTH
     return phase, (1 - math.cos(2 * math.pi * phase)) / 2
-
-
-def moon_phase_name(p):
-    for limit, name in ((0.03, "Neumond"), (0.22, "Zunehmende Sichel"), (0.28, "Erstes Viertel"),
-                        (0.47, "Zunehmender Mond"), (0.53, "Vollmond"), (0.72, "Abnehmender Mond"),
-                        (0.78, "Letztes Viertel"), (0.97, "Abnehmende Sichel")):
-        if p < limit:
-            return name
-    return "Neumond"
 
 
 def draw_moon_disc(img, cx, cy, r, phase):
