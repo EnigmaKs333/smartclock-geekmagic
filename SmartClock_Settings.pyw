@@ -214,6 +214,7 @@ PAGE_NAMES = {
     "messages": ("Nachrichten", "Instagram/WhatsApp vom iPhone – nur wenn Meldungen offen sind"),
     "deals": ("Gratisspiele & Angebote", "Epic/Steam gratis, Wunschliste – nur wenn es etwas gibt"),
     "claude": ("Kommentar", "kurze Zeile zum Wetter (lokale KI, Spruch oder Claude)"),
+    "claude_usage": ("Claude-Verbrauch", "Session und Woche aus Claude Code – nur wenn Werte da sind"),
 }
 
 PREVIEWS = [
@@ -235,6 +236,7 @@ PREVIEWS = [
     ("deals", "Gratisspiele & Angebote"),
     ("moon", "Mondphase"),
     ("claude", "Kommentar"),
+    ("claude_usage", "Claude-Verbrauch"),
     ("mic_on", "Mikrofon – an (Banner)"),
     ("mic_off", "Mikrofon – aus (Banner)"),
     ("mic_notice_on", "Mikrofon – eingesteckt, an"),
@@ -1536,6 +1538,66 @@ class SmartClockStudio(ctk.CTk):
             I("pages", "weather_today_seconds", "Wetter – Heute", 5, 90, 1, "s"),
             I("pages", "weather_tomorrow_seconds", "Wetter – Morgen", 5, 90, 1, "s"),
         ])
+        self.build_claude_usage_card(page)
+
+    def build_claude_usage_card(self, page):
+        body = self.card(page, "Claude-Verbrauch",
+                         "Zeigt, wie viel von deinem Claude-Abo verbraucht ist: Session (5 Stunden) und Woche, dazu die Zeit "
+                         "bis zum Reset. Die Werte kommen offiziell aus der Statuszeile von Claude Code – ohne Login-Daten. "
+                         "Sie werden nach jeder Antwort in Claude Code frisch, dazwischen bleibt der letzte Stand stehen."
+                         " Tokens zählt SmartClock aus den lokalen Claude-Code-Logs dieses PCs (ohne Cache-Lesezugriffe). „Übrig“ ist nur eine grobe Schätzung: Chat auf claude.ai und andere Geräte zählen beim Limit mit, aber nicht bei den Tokens. Das Tempo kommt aus dem Verlauf der Prozentwerte.")
+        self.add_fields(body, [
+            C("claude_usage", "mode", "Claude-Seite auf der Uhr",
+              [("normal", "Normal in der Rotation"), ("alternate", "Im Wechsel (nach jeder Seite)"),
+               ("auto", "Nach Verbrauch"), ("pin", "Fest (Uhr bleibt auf dieser Seite)")],
+              "Nach Verbrauch: normal, ab der ersten Schwelle im Wechsel, ab der zweiten fest. Außer bei „Normal“ steht "
+              "der Verbrauch auch dauerhaft rechts im Desktop-Widget. Musik, Spiel und Abwesenheit gehen vor – während Musik "
+              "blendet die Uhr Claude alle 2 Minuten kurz ein, ist die Seite gerade fest, im Wechsel mit der Musik"),
+            I("claude_usage", "auto_alt_pct", "Nach Verbrauch: im Wechsel ab", 10, 100, 5, "%"),
+            I("claude_usage", "auto_pin_pct", "Nach Verbrauch: fest ab", 10, 100, 5, "%"),
+            I("claude_usage", "seconds", "Anzeigedauer in der Rotation", 5, 60, 1, "s"),
+            I("claude_usage", "max_age_hours", "In der Rotation nur Werte jünger als", 1, 168, 1, "h"),
+            I("claude_usage", "ping_minutes", "Auto-Abfrage alle", 0, 120, 5, "min",
+              "0 = aus. Hält die Werte frisch, auch wenn du Claude nur am Handy oder im Browser nutzt: "
+              "eine Mini-Anfrage an Claude Code (kleinstes Modell, ohne Projektdateien), ca. 1.000 Tokens je Abfrage. "
+              "Fällt aus, wenn Claude Code gerade ohnehin frische Werte geliefert hat. Einmalig nötig: claude_anmelden.bat"),
+        ])
+        row = ctk.CTkFrame(body, fg_color="transparent")
+        row.grid(sticky="w", pady=(8, 0))
+        info = ctk.CTkLabel(body, text="", font=font(12), text_color=MUTED, justify="left")
+        info.grid(sticky="w", pady=(6, 0))
+
+        def show(msg=""):
+            try:
+                import claude_usage
+                info.configure(text=((msg + "\n") if msg else "") + claude_usage.status_text())
+            except Exception as e:
+                info.configure(text=f"Fehler: {e}")
+
+        def run(fn_name):
+            try:
+                import claude_usage
+                show(getattr(claude_usage, fn_name)())
+            except Exception as e:
+                info.configure(text=f"Fehler: {e}")
+        self._button(row, "Mit Claude Code verbinden", lambda: run("install"), width=210).pack(side="left", padx=(0, 8))
+        self._button(row, "Trennen", lambda: run("uninstall"), secondary=True).pack(side="left", padx=(0, 8))
+        self._button(row, "Aktualisieren", show, secondary=True).pack(side="left", padx=(0, 8))
+
+        def ping_now():
+            import threading
+            info.configure(text="Frage Claude Code ab …")
+
+            def work():
+                try:
+                    import claude_usage
+                    msg = claude_usage.ping()[1]
+                except Exception as e:
+                    msg = f"Fehler: {e}"
+                self.after(0, lambda: show(msg))
+            threading.Thread(target=work, daemon=True).start()
+        self._button(row, "Jetzt abfragen", ping_now, secondary=True).pack(side="left")
+        show()
 
     def render_order(self):
         for w in self.order_frame.winfo_children():
@@ -1719,7 +1781,8 @@ class SmartClockStudio(ctk.CTk):
     W_PAGES = [("hours", "Nächste Stunden"), ("hints", "Hinweise (Frost, Gewitter, UV, Luft, ISS, Polarlicht)"),
                ("sky", "Himmel heute (nur abends)"), ("event", "Himmelsereignis mit Countdown"),
                ("solar", "Sonnensystem (Animation)"), ("tomorrow", "Morgen"), ("alerts", "Unwetter"),
-               ("pollen", "Pollenflug"), ("deals", "Spiele-Angebote (Gratis + Steam-Wunschliste)"), ("comment", "Kommentar")]
+               ("pollen", "Pollenflug"), ("deals", "Spiele-Angebote (Gratis + Steam-Wunschliste)"), ("comment", "Kommentar"),
+               ("claude_usage", "Claude-Verbrauch")]
 
     def _widget_cfg_path(self):
         return os.path.join(APP_DIR, "widget_config.json")
@@ -2141,6 +2204,14 @@ class SmartClockStudio(ctk.CTk):
                 return sc.build_claude_image(rt, text, data.get("made"), data.get("source")), "Letzter echter Kommentar"
             return (sc.build_claude_image(rt, "Ab 14 Uhr wird's nass – Schirm einpacken und die Kapuze gleich mit.", "12:00"),
                     "Beispieltext – echte Kommentare erscheinen, sobald der Kommentar läuft")
+        if key == "claude_usage":
+            usage = sc.claude_usage.read_usage() if sc.claude_usage else None
+            if usage:
+                return sc.build_claude_usage_image(rt, usage), "Echte Werte aus Claude Code"
+            now = time.time()
+            sample = {"updated": now, "age": 0, "five_hour": {"pct": 42.0, "resets_at": now + 8040, "expired": False},
+                      "seven_day": {"pct": 18.0, "resets_at": now + 3 * 86400, "expired": False}}
+            return sc.build_claude_usage_image(rt, sample), "Beispielwerte – echte kommen nach der ersten Antwort in Claude Code"
         if key == "moon":
             return sc.build_moon_image(rt), "Mondphase heute (nur nachts in der Rotation)"
         if key == "pressure_alarm":

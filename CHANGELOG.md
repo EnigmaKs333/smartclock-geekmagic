@@ -7,6 +7,19 @@ Vor jedem neuen Setup: Nummer in `packaging\version.txt` erhöhen und hier einen
 Entstehung: SmartClock ist „vibe-coded“ – der Code wurde im Gespräch mit einer KI (Claude von Anthropic) geschrieben.
 Idee, Initiative, Funktionswünsche und Entscheidungen stammen vom Projektautor (GitHub: EnigmaKs333).
 
+## Unveröffentlicht – Claude-Verbrauch
+- **Neue Seite „Claude-Verbrauch“** für Uhr und Desktop-Widget: Session (5 Stunden) und Woche in Prozent, dazu die Zeit bis zum Reset.
+  Quelle ist die offizielle Statuszeile von Claude Code (`rate_limits`) – kein Login-Token, keine inoffizielle Schnittstelle.
+  Werte frischen nach jeder Antwort in Claude Code auf; dazwischen bleibt der letzte Stand mit „Stand vor …“ stehen.
+- **Dauer-Modus:** Studio → Seiten → Claude-Verbrauch → „Uhr bleibt auf dieser Seite“. Die Uhr bleibt dann auf der Seite,
+  im Widget steht der Verbrauch dauerhaft rechts. Spiel und Abwesenheit gehen weiterhin vor.
+- Einrichten per Doppelklick: `claude_usage_on.bat` (trägt `claude_usage.py` in `~/.claude/settings.json` ein, Sicherung wird angelegt,
+  eine vorhandene Statuszeile wird weitergereicht). Austragen: `claude_usage_off.bat` oder der Knopf im Studio.
+- Darstellung als Akku-Balken mit Ampelfarben (grün unter 50 %, gelb bis 80 %, dann rot).
+- Tokens im laufenden Fenster aus den lokalen Claude-Code-Logs, dazu eine grobe Schätzung „≈ … übrig“ (Tokens pro Prozent).
+- Tempo aus dem Verlauf: „reicht bis zum Reset“ oder „leer in ~…“.
+- Nur Skript-Fassung; die Setup-Fassung folgt später.
+
 ## 1.1.1 – 28.11.2026
 Datenschutz-Ausgabe vor der Veröffentlichung – keine neuen Funktionen.
 

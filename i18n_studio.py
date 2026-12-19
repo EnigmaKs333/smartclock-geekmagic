@@ -298,6 +298,31 @@ STUDIO_EN = {
     "0 = kein Hinweis, nur Banner": "0 = no notice, banner only", "0 = nur beim Sperren": "0 = only when locking",
     "(kein Log)": "(no log)", "Prüfe … (dauert bis zu 15 Sekunden)\n": "Checking … (takes up to 15 seconds)\n",
     "Ab 14 Uhr wird's nass – Schirm einpacken und die Kapuze gleich mit.": "From 2 pm it gets wet – pack an umbrella and the hood too.",
+    # Claude-Verbrauch
+    "Claude-Verbrauch": "Claude usage", "Session und Woche aus Claude Code – nur wenn Werte da sind": "Session and week from Claude Code – only when there are values",
+    "Zeigt, wie viel von deinem Claude-Abo verbraucht ist: Session (5 Stunden) und Woche, dazu die Zeit bis zum Reset. Die Werte kommen offiziell aus der Statuszeile von Claude Code – ohne Login-Daten. Sie werden nach jeder Antwort in Claude Code frisch, dazwischen bleibt der letzte Stand stehen. Tokens zählt SmartClock aus den lokalen Claude-Code-Logs dieses PCs (ohne Cache-Lesezugriffe). „Übrig“ ist nur eine grobe Schätzung: Chat auf claude.ai und andere Geräte zählen beim Limit mit, aber nicht bei den Tokens. Das Tempo kommt aus dem Verlauf der Prozentwerte.":
+        "Shows how much of your Claude plan is used: session (5 hours) and week, plus the time until reset. The values come officially from the Claude Code status line – no login data. They refresh after every reply in Claude Code; in between the last value stays. Tokens are counted from this PC's local Claude Code logs (without cache reads). “Left” is only a rough estimate: chat on claude.ai and other devices count towards the limit but not towards the tokens. The pace comes from the history of the percentages.",
+    "Uhr bleibt auf dieser Seite": "Clock stays on this page",
+    "Dauer-Modus, auch rechts im Desktop-Widget. Spiel und Abwesenheit gehen weiterhin vor": "Permanent mode, also on the right of the desktop widget. Gaming and away mode still take priority",
+    "Anzeigedauer in der Rotation": "Display time in rotation", "In der Rotation nur Werte jünger als": "In rotation only values newer than",
+    "Mit Claude Code verbinden": "Connect to Claude Code", "Trennen": "Disconnect",
+    "Claude-Seite auf der Uhr": "Claude page on the clock", "Normal in der Rotation": "Normal in rotation",
+    "Im Wechsel (nach jeder Seite)": "Alternating (after every page)", "Nach Verbrauch": "By usage",
+    "Fest (Uhr bleibt auf dieser Seite)": "Fixed (clock stays on this page)",
+    "Nach Verbrauch: normal, ab der ersten Schwelle im Wechsel, ab der zweiten fest. Außer bei „Normal“ steht der Verbrauch auch dauerhaft rechts im Desktop-Widget. Musik, Spiel und Abwesenheit gehen vor – während Musik blendet die Uhr Claude alle 2 Minuten kurz ein, ist die Seite gerade fest, im Wechsel mit der Musik":
+        "By usage: normal, alternating from the first threshold, fixed from the second. Except for “Normal”, usage is also shown permanently on the right of the desktop widget. Music, gaming and away mode take priority – during music the clock briefly shows Claude every 2 minutes, or alternates with the music when the page is currently fixed",
+    "Nach Verbrauch: im Wechsel ab": "By usage: alternating from", "Nach Verbrauch: fest ab": "By usage: fixed from",
+    "Auto-Abfrage alle": "Auto query every", "Jetzt abfragen": "Query now", "Frage Claude Code ab …": "Asking Claude Code …",
+    "0 = aus. Hält die Werte frisch, auch wenn du Claude nur am Handy oder im Browser nutzt: eine Mini-Anfrage an Claude Code (kleinstes Modell, ohne Projektdateien), ca. 1.000 Tokens je Abfrage. Fällt aus, wenn Claude Code gerade ohnehin frische Werte geliefert hat. Einmalig nötig: claude_anmelden.bat":
+        "0 = off. Keeps the values fresh even if you only use Claude on your phone or in the browser: a tiny request to Claude Code (smallest model, no project files), about 1,000 tokens per query. Skipped when Claude Code just delivered fresh values anyway. Needed once: claude_anmelden.bat",
+    "In Claude Code eingetragen:": "Set up in Claude Code:", "ja": "yes", "nein": "no", "Session (5 h)": "Session (5 h)", "Stand:": "Updated:",
+    "Noch keine Werte. Claude Code öffnen und eine Nachricht schicken.": "No values yet. Open Claude Code and send a message.",
+    "Nur in der Skript-Fassung verfügbar.": "Only available in the script version.",
+    "~/.claude/settings.json ist kein gültiges JSON – bitte erst reparieren.": "~/.claude/settings.json is not valid JSON – please fix it first.",
+    "Eingetragen. Ab der nächsten Antwort in Claude Code kommen die Werte an.": "Set up. Values arrive with the next reply in Claude Code.",
+    "War nicht eingetragen.": "Was not set up.", "Ausgetragen.": "Removed.", "Ausgetragen, alte Statuszeile wiederhergestellt.": "Removed, previous status line restored.",
+    "Echte Werte aus Claude Code": "Real values from Claude Code",
+    "Beispielwerte – echte kommen nach der ersten Antwort in Claude Code": "Sample values – real ones arrive after the first reply in Claude Code",
 }
 
 # Texte, an die das Programm etwas anhaengt (Zahlen, Namen, Fehler): Anfang uebersetzen, Rest bleibt.
